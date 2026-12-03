@@ -7,8 +7,7 @@ using UnityEngine.SceneManagement;
 // Runs by itself on Android/iOS. No scene setup needed.
 //  1. Renders at a lower resolution (the biggest single speed-up on phones).
 //  2. Switches off expensive Unity quality features.
-//  3. On the first run of each save profile only, sets cheaper game options
-//     (no shadows, no bloom, no post anti-aliasing, fewer particles, 60 fps cap).
+//  3. Applies a mobile performance preset once per profile version.
 //     After that your choices in the game's options menu are left alone.
 // ---------------------------------------------------------------------------
 public static class MobilePerformance
@@ -52,7 +51,7 @@ public static class MobilePerformance
 		}
 		try
 		{
-			string key = "MobilePerfApplied_" + GameGlobals.Profile;
+			string key = "MobilePerfApplied_v2_" + GameGlobals.Profile;
 			if (PlayerPrefs.GetInt(key, 0) == 1)
 			{
 				return;
@@ -60,14 +59,14 @@ public static class MobilePerformance
 			OptionGlobals.DisableShadows = true;
 			OptionGlobals.DisableBloom = true;
 			OptionGlobals.DisablePostAliasing = true;
-			if (OptionGlobals.ParticleCount == 0)
-			{
-				OptionGlobals.ParticleCount = 2;
-			}
-			if (OptionGlobals.FPSIndex == 0)
-			{
-				OptionGlobals.FPSIndex = 2;
-			}
+			OptionGlobals.DisableOutlines = true;
+			OptionGlobals.LowDetailStudents = 1;
+			OptionGlobals.DrawDistance = 50;
+			OptionGlobals.DisableFarAnimations = 1;
+			OptionGlobals.RimLight = false;
+			OptionGlobals.DepthOfField = false;
+			OptionGlobals.ParticleCount = 1;
+			OptionGlobals.FPSIndex = 2;
 			PlayerPrefs.SetInt(key, 1);
 			PlayerPrefs.Save();
 		}
