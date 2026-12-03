@@ -55,9 +55,7 @@ public static class Input
 
 	public static int touchCount
 	{
-		// MobileControls consumes physical touches itself. Hide raw multi-touch
-		// from legacy gameplay input to prevent two-finger camera actions.
-		get { return Application.isMobilePlatform && MobileControls.MaskMouse ? 0 : UnityEngine.Input.touchCount; }
+		get { return UnityEngine.Input.touchCount; }
 	}
 
 	public static Touch GetTouch(int index)
