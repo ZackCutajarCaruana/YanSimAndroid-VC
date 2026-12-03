@@ -2652,22 +2652,24 @@ public class StudentScript : MonoBehaviour
 	{
 		Vector3 position = Eyes.transform.position;
 		Vector3 vector = targetPoint - position;
-		if (PointIsInFOV(targetPoint))
+		float num = VisionDistance * VisionDistance;
+		if (vector.sqrMagnitude > num)
 		{
-			float num = VisionDistance * VisionDistance;
-			if (vector.sqrMagnitude <= num)
+			return false;
+		}
+		if (!PointIsInFOV(targetPoint))
+		{
+			return false;
+		}
+		Debug.DrawLine(position, targetPoint, Color.green);
+		RaycastHit hitInfo;
+		if (Physics.Linecast(position, targetPoint, out hitInfo, mask))
+		{
+			foreach (int num2 in layers)
 			{
-				Debug.DrawLine(position, targetPoint, Color.green);
-				RaycastHit hitInfo;
-				if (Physics.Linecast(position, targetPoint, out hitInfo, mask))
+				if (hitInfo.collider.gameObject.layer == num2)
 				{
-					foreach (int num2 in layers)
-					{
-						if (hitInfo.collider.gameObject.layer == num2)
-						{
-							return true;
-						}
-					}
+					return true;
 				}
 			}
 		}
@@ -2676,21 +2678,24 @@ public class StudentScript : MonoBehaviour
 
 	public bool CanSeeObject(GameObject obj, Vector3 targetPoint)
 	{
-		if (!Blind)
+		if (Blind)
 		{
-			Debug.DrawLine(Eyes.position, targetPoint, Color.green);
-			Vector3 position = Eyes.transform.position;
-			Vector3 vector = targetPoint - position;
-			float num = VisionDistance * VisionDistance;
-			bool flag = PointIsInFOV(targetPoint);
-			bool flag2 = vector.sqrMagnitude <= num;
-			RaycastHit hitInfo;
-			if (flag && flag2 && Physics.Linecast(position, targetPoint, out hitInfo, Mask) && hitInfo.collider.gameObject == obj)
-			{
-				return true;
-			}
+			return false;
 		}
-		return false;
+		Vector3 position = Eyes.transform.position;
+		Vector3 vector = targetPoint - position;
+		float num = VisionDistance * VisionDistance;
+		if (vector.sqrMagnitude > num)
+		{
+			return false;
+		}
+		if (!PointIsInFOV(targetPoint))
+		{
+			return false;
+		}
+		Debug.DrawLine(position, targetPoint, Color.green);
+		RaycastHit hitInfo;
+		return Physics.Linecast(position, targetPoint, out hitInfo, Mask) && hitInfo.collider.gameObject == obj;
 	}
 
 	public bool CanSeeObject(GameObject obj)
