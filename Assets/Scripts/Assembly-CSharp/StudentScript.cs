@@ -10911,9 +10911,12 @@ public class StudentScript : MonoBehaviour
 	{
 		if (StudentManager.DisableFarAnims && DistanceToPlayer >= (float)StudentManager.FarAnimThreshold && CharacterAnimation.cullingType != 0 && !WitnessCamera.Show)
 		{
-			CharacterAnimation.enabled = false;
+			if (CharacterAnimation.enabled)
+			{
+				CharacterAnimation.enabled = false;
+			}
 		}
-		else
+		else if (!CharacterAnimation.enabled)
 		{
 			CharacterAnimation.enabled = true;
 		}
