@@ -110,15 +110,30 @@ public static class Input
 
 	public static float GetAxis(string name)
 	{
-		float num = UnityEngine.Input.GetAxis(name);
 		float num2 = MobileControls.Axis(name);
+
+		// On phones, touchscreen input can also be reported by Unity as mouse
+		// movement. Only the dedicated right-side touch should control the camera.
+		if (Application.isMobilePlatform && (name == "Mouse X" || name == "Mouse Y"))
+		{
+			return num2;
+		}
+
+		float num = UnityEngine.Input.GetAxis(name);
 		return (Mathf.Abs(num2) > Mathf.Abs(num)) ? num2 : num;
 	}
 
 	public static float GetAxisRaw(string name)
 	{
-		float num = UnityEngine.Input.GetAxisRaw(name);
 		float num2 = MobileControls.Axis(name);
+
+		// Keep the camera input isolated from simulated touchscreen mouse movement.
+		if (Application.isMobilePlatform && (name == "Mouse X" || name == "Mouse Y"))
+		{
+			return num2;
+		}
+
+		float num = UnityEngine.Input.GetAxisRaw(name);
 		return (Mathf.Abs(num2) > Mathf.Abs(num)) ? num2 : num;
 	}
 
