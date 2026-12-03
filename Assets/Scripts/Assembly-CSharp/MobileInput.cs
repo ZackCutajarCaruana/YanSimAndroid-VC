@@ -120,11 +120,15 @@ public static class Input
 	{
 		float num2 = MobileControls.Axis(name);
 
-		// On phones, touchscreen input can also be reported by Unity as mouse
-		// movement. Only the dedicated right-side touch should control the camera.
-		if (Application.isMobilePlatform && (name == "Mouse X" || name == "Mouse Y"))
+		// Keep touchscreen look isolated from Unity's simulated mouse movement,
+		// but pass through the dedicated physical gamepad look axes as well.
+		if (Application.isMobilePlatform && name == "Mouse X")
 		{
-			return num2;
+			return num2 + UnityEngine.Input.GetAxis("GamepadLookX");
+		}
+		if (Application.isMobilePlatform && name == "Mouse Y")
+		{
+			return num2 + UnityEngine.Input.GetAxis("GamepadLookY");
 		}
 
 		float num = UnityEngine.Input.GetAxis(name);
@@ -135,10 +139,14 @@ public static class Input
 	{
 		float num2 = MobileControls.Axis(name);
 
-		// Keep the camera input isolated from simulated touchscreen mouse movement.
-		if (Application.isMobilePlatform && (name == "Mouse X" || name == "Mouse Y"))
+		// Raw gamepad axes are separate from touchscreen-generated mouse movement.
+		if (Application.isMobilePlatform && name == "Mouse X")
 		{
-			return num2;
+			return num2 + UnityEngine.Input.GetAxisRaw("GamepadLookX");
+		}
+		if (Application.isMobilePlatform && name == "Mouse Y")
+		{
+			return num2 + UnityEngine.Input.GetAxisRaw("GamepadLookY");
 		}
 
 		float num = UnityEngine.Input.GetAxisRaw(name);
