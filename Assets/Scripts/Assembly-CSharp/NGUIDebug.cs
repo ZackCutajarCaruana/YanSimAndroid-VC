@@ -94,6 +94,11 @@ public class NGUIDebug : MonoBehaviour
 
 	private void OnGUI()
 	{
+		// The fixed-width diagnostic overlay overwhelms the mobile display.
+		if (Application.isMobilePlatform)
+		{
+			return;
+		}
 		Rect position = new Rect(5f, 5f, 1000f, 22f);
 		if (mRayDebug)
 		{
