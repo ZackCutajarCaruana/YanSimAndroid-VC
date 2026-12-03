@@ -1,0 +1,79 @@
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+// ---------------------------------------------------------------------------
+// MobilePerformance.cs  -  drop into Assets/Scripts/Assembly-CSharp/
+//
+// Runs by itself on Android/iOS. No scene setup needed.
+//  1. Renders at a lower resolution (the biggest single speed-up on phones).
+//  2. Switches off expensive Unity quality features.
+//  3. On the first run of each save profile only, sets cheaper game options
+//     (no shadows, no bloom, no post anti-aliasing, fewer particles, 60 fps cap).
+//     After that your choices in the game's options menu are left alone.
+// ---------------------------------------------------------------------------
+public static class MobilePerformance
+{
+	// Height (in pixels) of the shorter screen side to render at.
+	// 720 is a good balance. Use 540 for weak phones, 1080 for strong ones.
+	public static int TargetShortSide = 720;
+
+	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+	private static void Apply()
+	{
+		if (!Application.isMobilePlatform)
+		{
+			return;
+		}
+		int num = Mathf.Min(Screen.width, Screen.height);
+		if (num > TargetShortSide)
+		{
+			float num2 = (float)TargetShortSide / (float)num;
+			Screen.SetResolution(Mathf.RoundToInt((float)Screen.width * num2), Mathf.RoundToInt((float)Screen.height * num2), true);
+		}
+		QualitySettings.vSyncCount = 0;
+		QualitySettings.antiAliasing = 0;
+		QualitySettings.anisotropicFiltering = AnisotropicFiltering.Disable;
+		QualitySettings.pixelLightCount = 1;
+		QualitySettings.shadowDistance = 25f;
+		QualitySettings.lodBias = 0.7f;
+		QualitySettings.softParticles = false;
+		QualitySettings.realtimeReflectionProbes = false;
+		QualitySettings.globalTextureMipmapLimit = 1;
+		SceneManager.sceneLoaded += OnSceneLoaded;
+	}
+
+	// Runs after the scene's Awake and before any Start, so the game's own
+	// QualityManagerScript picks these values up when it starts.
+	private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+	{
+		if (Object.FindObjectOfType<QualityManagerScript>() == null)
+		{
+			return;
+		}
+		try
+		{
+			string key = "MobilePerfApplied_" + GameGlobals.Profile;
+			if (PlayerPrefs.GetInt(key, 0) == 1)
+			{
+				return;
+			}
+			OptionGlobals.DisableShadows = true;
+			OptionGlobals.DisableBloom = true;
+			OptionGlobals.DisablePostAliasing = true;
+			if (OptionGlobals.ParticleCount == 0)
+			{
+				OptionGlobals.ParticleCount = 2;
+			}
+			if (OptionGlobals.FPSIndex == 0)
+			{
+				OptionGlobals.FPSIndex = 2;
+			}
+			PlayerPrefs.SetInt(key, 1);
+			PlayerPrefs.Save();
+		}
+		catch (System.Exception ex)
+		{
+			Debug.Log("MobilePerformance: skipped first-run options: " + ex.Message);
+		}
+	}
+}
