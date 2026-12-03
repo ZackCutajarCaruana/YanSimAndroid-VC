@@ -1,14 +1,53 @@
-I wrote the cloud build, **build.yml**. Your laptop only needs a browser, since GitHub's servers do the heavy work.
+name: Build Android APK
 
-**The risky part is the Unity license.** Unity removed the old manual activation for free Personal accounts, and GameCI's docs haven't fully caught up. The workflow tries logging in with your Unity email and password. I couldn't confirm that works for Personal accounts, so it may fail at the activation step. If it does, send me the log and we'll work out the next step.
+# Runs only when you press "Run workflow" in the Actions tab.
+on:
+  workflow_dispatch:
 
-**Setup**
-1. **Fork the repo:** Open `github.com/tanosshi/YanSimAndroid`, tap **Fork**, and create it under your account. Forking an archived repo is allowed.
-2. **Add my two scripts:** In your fork, go to `Assets/Scripts/Assembly-CSharp`, tap **Add file → Upload files**, and upload `MobileInput.cs` and `MobilePerformance.cs`. Then commit.
-3. **Add the workflow:** Create the file `.github/workflows/build.yml` (**Add file → Create new file**, and typing that full path creates the folders). Paste in the contents of `build.yml` and commit.
-4. **Add your Unity login:** Go to **Settings → Secrets and variables → Actions → New repository secret**. Add `UNITY_EMAIL` and `UNITY_PASSWORD`, using your Unity account details. A dedicated Unity account is safer. If it has two-factor login, activation will probably fail.
-5. **Run it:** Open the **Actions** tab and enable workflows, since forks start with them off. Choose **Build Android APK**, then **Run workflow**.
+jobs:
+  build:
+    name: Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      # Unity + the Android tools need a lot of disk space; free some up first.
+      - name: Free up disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: false
+          swap-storage: true
 
-The first build can take an hour or more. When it finishes, open the run and download the **YanSim-Android-APK** file under Artifacts. Unzip it, install the APK on your phone, and allow installs from unknown sources.
+      - name: Check out project
+        uses: actions/checkout@v4
 
-Unity 2023.1.20f1 is a few years old, so GameCI's build image for it may be missing. If the run fails early, open the failed step, copy the red error text, and send it to me.
+      # Keeps Unity's imported-asset cache so later builds are much faster.
+      - name: Cache Library folder
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-Android-${{ github.run_id }}
+          restore-keys: |
+            Library-Android-
+
+      - name: Build with Unity
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          unityVersion: 2023.1.20f1
+          targetPlatform: Android
+          androidExportType: androidPackage
+          buildName: YanSimTouch
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: YanSim-Android-APK
+          path: build/Android
