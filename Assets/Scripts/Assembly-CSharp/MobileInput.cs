@@ -53,13 +53,21 @@ public static class Input
 		get { return UnityEngine.Input.mousePosition; }
 	}
 
+	// MobileControls reads physical touches directly through UnityEngine.Input.
+	// Hide them from legacy gameplay scripts so a second finger cannot trigger
+	// the original game's touch/camera gesture, while our joystick + look remain
+	// fully multi-touch.
 	public static int touchCount
 	{
-		get { return UnityEngine.Input.touchCount; }
+		get { return MobileControls.MaskMouse ? 0 : UnityEngine.Input.touchCount; }
 	}
 
 	public static Touch GetTouch(int index)
 	{
+		if (MobileControls.MaskMouse)
+		{
+			return default(Touch);
+		}
 		return UnityEngine.Input.GetTouch(index);
 	}
 
