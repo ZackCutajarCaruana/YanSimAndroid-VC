@@ -291,8 +291,8 @@ MonoBehaviour:
   rightType: 1
   bottomType: 1
   topType: 1
-  mAtlas: {fileID: 114306790762854112, guid: c379e2a549fbc244988d70f49edb151c, type: 2}
-  mSpriteName: NGUI
+  mAtlas: {fileID: 114392149652715749, guid: 053552059665eb24a9105beffe7be701, type: 2}
+  mSpriteName: Square
   mFillCenter: 1
 --- !u!1 &1051295673727845
 GameObject:

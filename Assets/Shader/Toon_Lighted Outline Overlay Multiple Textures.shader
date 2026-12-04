@@ -10,26 +10,34 @@ Shader "Toon/Lighted Outline Overlay Multiple Textures" {
 		_OverlayTex1 ("Overlay Texture 1 (RGBA)", 2D) = "white" {}
 		_BlendAmount1 ("Blend Amount 1", Range(0, 1)) = 1
 	}
-	//DummyShaderTextExporter
-	SubShader{
+	SubShader {
 		Tags { "RenderType"="Opaque" }
 		LOD 200
 		CGPROGRAM
-#pragma surface surf Standard
-#pragma target 3.0
+		#pragma surface surf Standard
+		#pragma target 3.0
 
 		sampler2D _MainTex;
+		sampler2D _OverlayTex;
+		sampler2D _OverlayTex1;
 		fixed4 _Color;
-		struct Input
-		{
+		fixed _BlendAmount;
+		fixed _BlendAmount1;
+
+		struct Input {
 			float2 uv_MainTex;
+			float2 uv_OverlayTex;
+			float2 uv_OverlayTex1;
 		};
-		
-		void surf(Input IN, inout SurfaceOutputStandard o)
-		{
-			fixed4 c = tex2D(_MainTex, IN.uv_MainTex) * _Color;
-			o.Albedo = c.rgb;
-			o.Alpha = c.a;
+
+		void surf(Input IN, inout SurfaceOutputStandard o) {
+			fixed4 baseColor = tex2D(_MainTex, IN.uv_MainTex) * _Color;
+			fixed4 overlay = tex2D(_OverlayTex, IN.uv_OverlayTex);
+			fixed4 overlay1 = tex2D(_OverlayTex1, IN.uv_OverlayTex1);
+			baseColor.rgb = lerp(baseColor.rgb, overlay.rgb, saturate(_BlendAmount) * overlay.a);
+			baseColor.rgb = lerp(baseColor.rgb, overlay1.rgb, saturate(_BlendAmount1) * overlay1.a);
+			o.Albedo = baseColor.rgb;
+			o.Alpha = baseColor.a;
 		}
 		ENDCG
 	}
