@@ -1902,7 +1902,7 @@ public class YandereScript : MonoBehaviour
 			}
 			if (!NearSenpai)
 			{
-				if (!Input.GetButton("A") && !Input.GetButton("B") && !Input.GetButton("X") && !Input.GetButton("Y") && !StudentManager.Clock.UpdateBloom && (AimToggle || Input.GetMouseButton(1)))
+				if (!Input.GetButton("A") && !Input.GetButton("B") && !Input.GetButton("X") && !Input.GetButton("Y") && !StudentManager.Clock.UpdateBloom && (AimToggle || Input.GetMouseButton(1) || Aiming))
 				{
 					if (Inventory.RivalPhone)
 					{
