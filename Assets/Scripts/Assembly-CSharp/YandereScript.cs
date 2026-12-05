@@ -558,6 +558,10 @@ public class YandereScript : MonoBehaviour
 
     public bool UsingController;
 
+    // LT toggles camera aim on controller and touchscreen.
+    private bool AimToggle;
+    private bool AimInputWasPressed;
+
     public bool CameFromCrouch;
 
     public bool CannotRecover;
@@ -1596,6 +1600,14 @@ public class YandereScript : MonoBehaviour
 
 	private void Update()
 	{
+		bool aimInputPressed = Input.GetAxis("LT") > 0.5f;
+		if (!PauseScreen.Show && aimInputPressed && !AimInputWasPressed)
+		{
+			AimToggle = !AimToggle;
+			UsingController = true;
+		}
+		AimInputWasPressed = aimInputPressed;
+
 		if (Input.GetKeyDown(KeyCode.LeftAlt))
 		{
 			CinematicCamera.SetActive(false);
@@ -1890,7 +1902,7 @@ public class YandereScript : MonoBehaviour
 			}
 			if (!NearSenpai)
 			{
-				if (!Input.GetButton("A") && !Input.GetButton("B") && !Input.GetButton("X") && !Input.GetButton("Y") && !StudentManager.Clock.UpdateBloom && (Input.GetAxis("LT") > 0.5f || Input.GetMouseButton(1)))
+				if (!Input.GetButton("A") && !Input.GetButton("B") && !Input.GetButton("X") && !Input.GetButton("Y") && !StudentManager.Clock.UpdateBloom && (AimToggle || Input.GetMouseButton(1)))
 				{
 					if (Inventory.RivalPhone)
 					{
@@ -2304,7 +2316,7 @@ public class YandereScript : MonoBehaviour
 					CanMove = false;
 					Shutter.Snap();
 				}
-				if (Time.timeScale > 0.0001f && ((UsingController && Input.GetAxis("LT") < 0.5f) || (!UsingController && !Input.GetMouseButton(1)))) StopAiming();
+				if (Time.timeScale > 0.0001f && ((UsingController && !AimToggle) || (!UsingController && !Input.GetMouseButton(1)))) StopAiming();
 				if (Input.GetKey(KeyCode.LeftAlt))
 				{
 					if (!CinematicCamera.activeInHierarchy)
@@ -5304,6 +5316,7 @@ public class YandereScript : MonoBehaviour
 
 	public void StopAiming()
 	{
+		AimToggle = false;
 		UpdateAccessory();
 		UpdateHair();
 		CharacterAnimation["f02_cameraPose_00"].weight = 0f;
