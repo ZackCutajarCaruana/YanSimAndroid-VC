@@ -164,6 +164,10 @@ public static class Input
 		{
 			return false;
 		}
+		if (IsTouchSimulatedMouseButton(button))
+		{
+			return false;
+		}
 		return UnityEngine.Input.GetMouseButton(button);
 	}
 
@@ -174,6 +178,10 @@ public static class Input
 			return true;
 		}
 		if (button == 0 && MobileControls.MaskMouse)
+		{
+			return false;
+		}
+		if (IsTouchSimulatedMouseButton(button))
 		{
 			return false;
 		}
@@ -190,7 +198,20 @@ public static class Input
 		{
 			return false;
 		}
+		if (IsTouchSimulatedMouseButton(button))
+		{
+			return false;
+		}
 		return UnityEngine.Input.GetMouseButtonUp(button);
+	}
+
+	// Unity maps concurrent touches to mouse buttons 0, 1, and 2. Gameplay
+	// masks the simulated left click above; mask the corresponding secondary
+	// clicks too so a second finger cannot become the camera's right-click input.
+	private static bool IsTouchSimulatedMouseButton(int button)
+	{
+		return button > 0 && button < 3 && MobileControls.MaskTouchMouse &&
+			UnityEngine.Input.simulateMouseWithTouches && UnityEngine.Input.touchCount > button;
 	}
 }
 
@@ -205,7 +226,7 @@ public class MobileControls : MonoBehaviour
 	private const int Count = 9;
 	private const int LT = 8;
 	private static readonly string[] Names = new string[Count] { "A", "B", "X", "Y", "RB", "LB", "RS", "Start", "LT" };
-	private static readonly string[] Labels = new string[Count] { "A", "B", "X", "Y", "RB", "Run", "Crouch", "II", "Aim" };
+	private static readonly string[] Labels = new string[Count] { "E", "Q", "F", "R", "LCtrl", "LShift", "C", "Enter", "RMB" };
 
 	private static bool[] held = new bool[Count];
 	private static bool[] down = new bool[Count];
@@ -265,6 +286,11 @@ public class MobileControls : MonoBehaviour
 	public static bool MaskMouse
 	{
 		get { return active && inGame && Time.timeScale > 0.1f; }
+	}
+
+	public static bool MaskTouchMouse
+	{
+		get { return active && inGame; }
 	}
 
 	public static bool Held(string name)
@@ -524,12 +550,12 @@ public class MobileControls : MonoBehaviour
 			labelStyle.fontStyle = FontStyle.Bold;
 			labelStyle.normal.textColor = Color.white;
 		}
-		labelStyle.fontSize = Mathf.Max(10, (int)(unit * 0.3f));
 		float num = (float)Screen.height;
 		for (int i = 0; i < Count; i++)
 		{
 			float num2 = radii[i];
 			Rect rect = new Rect(centers[i].x - num2, num - centers[i].y - num2, num2 * 2f, num2 * 2f);
+			labelStyle.fontSize = Mathf.Max(10, (int)(unit * ((i == 7) ? 0.22f : 0.3f)));
 			GUI.color = new Color(1f, 1f, 1f, held[i] ? Mathf.Min(1f, ButtonOpacity + 0.35f) : ButtonOpacity);
 			GUI.DrawTexture(rect, circle);
 			GUI.color = Color.white;
