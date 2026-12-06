@@ -414,9 +414,9 @@ public class StudentJson : JsonData
 			float[] times = ConstructTempFloatArray(TFUtils.LoadString(dictionary, "ScheduleTime"));
 			string[] destinations = ConstructTempStringArray(TFUtils.LoadString(dictionary, "ScheduleDestination"));
 			string[] actions = ConstructTempStringArray(TFUtils.LoadString(dictionary, "ScheduleAction"));
-			if (times.Length != destinations.Length || times.Length != actions.Length)
+			if (destinations.Length < times.Length || actions.Length < times.Length)
 			{
-				throw new InvalidOperationException("Student " + num + " has mismatched schedule arrays.");
+				throw new InvalidOperationException("Student " + num + " has fewer destinations/actions than schedule times.");
 			}
 
 			studentJson.scheduleBlocks = new ScheduleBlock[times.Length];
