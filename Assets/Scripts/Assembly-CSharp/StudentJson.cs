@@ -4,7 +4,7 @@ using System.IO;
 using System.Globalization;
 using UnityEngine;
 using UnityEngine.UI;
-using Newtonsoft.Json;
+using JsonFx.Json;
 
 [Serializable]
 public class StudentJson : JsonData
@@ -366,7 +366,7 @@ public class StudentJson : JsonData
 			array = CreateStudentArray();
 			try
 			{
-				Dictionary<string, object>[] embedded = JsonConvert.DeserializeObject<Dictionary<string, object>[]>(jsondata);
+				Dictionary<string, object>[] embedded = JsonReader.Deserialize<Dictionary<string, object>[]>(jsondata);
 				PopulateStudents(embedded, array);
 				Debug.LogWarning("Student JSON: using embedded fallback data.");
 			}
