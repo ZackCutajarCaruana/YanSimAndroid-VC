@@ -11,6 +11,8 @@ public abstract class JsonData
     private static readonly Dictionary<string, string> TextCache = new Dictionary<string, string>();
     protected static string FolderPath { get { return Path.Combine(Application.streamingAssetsPath, "JSON"); } }
 
+    internal static void ClearCache() { TextCache.Clear(); }
+
     protected static Dictionary<string, object>[] Deserialize(string filename)
     {
         string value;
