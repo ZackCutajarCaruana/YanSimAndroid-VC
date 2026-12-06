@@ -352,82 +352,77 @@ public class StudentJson : JsonData
 	{""ID"":""99"",""Name"":""Kocho Shuyona"",""Gender"":""1"",""Class"":""3"",""Seat"":""0"",""Club"":""100"",""Persona"":""9"",""Crush"":""0"",""BreastSize"":""0"",""Strength"":""99"",""Hairstyle"":""1"",""Color"":""White"",""Eyes"":""Black"",""EyeType"":""N/A"",""Stockings"":""None"",""Accessory"":""0"",""ScheduleTime"":""0"",""ScheduleDestination"":""Nothing"",""ScheduleAction"":""Nothing"",""Info"":""The school's headmaster. \n \n An extremely reclusive person, he rarely leaves his office or addresses the student body in person. \n \n The center of numerous unsavory rumors, although none have been proven.""},
 	{""ID"":""100"",""Name"":""Info-chan"",""Gender"":""0"",""Class"":""0"",""Seat"":""0"",""Club"":""99"",""Persona"":""99"",""Crush"":""0"",""BreastSize"":""1"",""Strength"":""99"",""Hairstyle"":""1"",""Color"":""White"",""Eyes"":""Black"",""EyeType"":""N/A"",""Stockings"":""None"",""Accessory"":""0"",""ScheduleTime"":""0"",""ScheduleDestination"":""Nothing"",""ScheduleAction"":""Nothing"",""Info"":""Trying to look up my information? Don't bother. There is nothing that you need to know about me. You're a client, and I'm a provider. That's all we need to know about each other.""}
 ]";
-		using (WWW reader = new WWW(path))
-			{
-				while (!reader.isDone) { }
+		StudentJson[] array = CreateStudentArray();
+		Dictionary<string, object>[] entries = null;
 
-				GameObject sector22 = GameObject.Find("sector22");
-				Text sector22Text = sector22.GetComponent<Text>();
-					
-				if (string.IsNullOrEmpty(reader.error))
-				{
-					Debug.Log("JSON read sector {!UNUSED} <" + reader.text.Length + ">");
-					if (reader.text.Length > 10) sector22Text.text = "JSON read sector {!UNUSED} <" + reader.text.Length + "> *isvalid";
-					else sector22Text.text = "JSON read sector <" + reader.text.Length + "> *isinvalid";
-				}
-				else
-				{
-					sector22Text.text = "JSON read error <" + reader.error + ">";
-					Debug.LogError("JSON read error <" + reader.error + ">");
-				}
-			}
-
-		StudentJson[] array = new StudentJson[101];
-		for (int i = 0; i < array.Length; i++)
+		try
 		{
-			array[i] = new StudentJson();
+			entries = JsonData.Deserialize(path);
 		}
-		GameObject loggerr = GameObject.Find("loggerr");
-		Text loggerrText = loggerr.GetComponent<Text>();
-		try {
-			
-			// This line deserializes the JSON data from the string into an array of dictionaries.
-			Dictionary<string, object>[] array2 = JsonConvert.DeserializeObject<Dictionary<string, object>[]>(jsondata);
-
-			loggerrText.text = "<" + "SO FAR __OK__" + ">";
-
-			foreach (Dictionary<string, object> dictionary in array2)
+		catch (Exception fileError)
+		{
+			Debug.LogWarning("Student JSON: external data could not be loaded (" + fileError.Message + "). Trying embedded fallback data.");
+			try
 			{
-				int num = TFUtils.LoadInt(dictionary, "ID");
-
-				if (num == 0) break;
-
-				StudentJson studentJson = array[num];
-				studentJson.name = TFUtils.LoadString(dictionary, "Name");
-				studentJson.gender = TFUtils.LoadInt(dictionary, "Gender");
-				studentJson.classID = TFUtils.LoadInt(dictionary, "Class");
-				studentJson.seat = TFUtils.LoadInt(dictionary, "Seat");
-				studentJson.club = (ClubType)TFUtils.LoadInt(dictionary, "Club");
-				studentJson.persona = (PersonaType)TFUtils.LoadInt(dictionary, "Persona");
-				studentJson.crush = TFUtils.LoadInt(dictionary, "Crush");
-				studentJson.breastSize = TFUtils.LoadFloat(dictionary, "BreastSize");
-				studentJson.strength = TFUtils.LoadInt(dictionary, "Strength");
-				studentJson.hairstyle = TFUtils.LoadString(dictionary, "Hairstyle");
-				studentJson.color = TFUtils.LoadString(dictionary, "Color");
-				studentJson.eyes = TFUtils.LoadString(dictionary, "Eyes");
-				studentJson.eyeType = TFUtils.LoadString(dictionary, "EyeType");
-				studentJson.stockings = TFUtils.LoadString(dictionary, "Stockings");
-				studentJson.accessory = TFUtils.LoadString(dictionary, "Accessory");
-				studentJson.info = TFUtils.LoadString(dictionary, "Info");
-
-				if (GameGlobals.LoveSick && studentJson.name == "Mai Waifu") studentJson.name = "Mai Wakabayashi";
-				if (OptionGlobals.HighPopulation && studentJson.name == "Unknown") studentJson.name = "Random";
-
-				float[] array3 = ConstructTempFloatArray(TFUtils.LoadString(dictionary, "ScheduleTime"));
-				string[] array4 = ConstructTempStringArray(TFUtils.LoadString(dictionary, "ScheduleDestination"));
-				string[] array5 = ConstructTempStringArray(TFUtils.LoadString(dictionary, "ScheduleAction"));
-
-				studentJson.scheduleBlocks = new ScheduleBlock[array3.Length];
-
-				for (int k = 0; k < studentJson.scheduleBlocks.Length; k++) studentJson.scheduleBlocks[k] = new ScheduleBlock(array3[k], array4[k], array5[k]);
-
-				studentJson.success = true;
+				entries = JsonConvert.DeserializeObject<Dictionary<string, object>[]>(jsondata);
 			}
-		} catch (Exception e) {
-			loggerrText.text = "<" + e.Message + ">";
-			Debug.LogError("JSON <" + e.Message + ">");
+			catch (Exception fallbackError)
+			{
+				throw new InvalidOperationException("Neither external nor embedded student JSON could be loaded.", new AggregateException(fileError, fallbackError));
+			}
 		}
-		
+
+		if (entries == null || entries.Length == 0)
+		{
+			throw new InvalidOperationException("Student JSON contained no student records.");
+		}
+
+		foreach (Dictionary<string, object> dictionary in entries)
+		{
+			int num = TFUtils.LoadInt(dictionary, "ID");
+			if (num == 0) break;
+			if (num < 1 || num >= array.Length)
+			{
+				throw new InvalidOperationException("Student JSON contains out-of-range ID " + num + ".");
+			}
+
+			StudentJson studentJson = array[num];
+			studentJson.name = TFUtils.LoadString(dictionary, "Name");
+			studentJson.gender = TFUtils.LoadInt(dictionary, "Gender");
+			studentJson.classID = TFUtils.LoadInt(dictionary, "Class");
+			studentJson.seat = TFUtils.LoadInt(dictionary, "Seat");
+			studentJson.club = (ClubType)TFUtils.LoadInt(dictionary, "Club");
+			studentJson.persona = (PersonaType)TFUtils.LoadInt(dictionary, "Persona");
+			studentJson.crush = TFUtils.LoadInt(dictionary, "Crush");
+			studentJson.breastSize = TFUtils.LoadFloat(dictionary, "BreastSize");
+			studentJson.strength = TFUtils.LoadInt(dictionary, "Strength");
+			studentJson.hairstyle = TFUtils.LoadString(dictionary, "Hairstyle");
+			studentJson.color = TFUtils.LoadString(dictionary, "Color");
+			studentJson.eyes = TFUtils.LoadString(dictionary, "Eyes");
+			studentJson.eyeType = TFUtils.LoadString(dictionary, "EyeType");
+			studentJson.stockings = TFUtils.LoadString(dictionary, "Stockings");
+			studentJson.accessory = TFUtils.LoadString(dictionary, "Accessory");
+			studentJson.info = TFUtils.LoadString(dictionary, "Info");
+
+			if (GameGlobals.LoveSick && studentJson.name == "Mai Waifu") studentJson.name = "Mai Wakabayashi";
+			if (OptionGlobals.HighPopulation && studentJson.name == "Unknown") studentJson.name = "Random";
+
+			float[] times = ConstructTempFloatArray(TFUtils.LoadString(dictionary, "ScheduleTime"));
+			string[] destinations = ConstructTempStringArray(TFUtils.LoadString(dictionary, "ScheduleDestination"));
+			string[] actions = ConstructTempStringArray(TFUtils.LoadString(dictionary, "ScheduleAction"));
+			if (times.Length != destinations.Length || times.Length != actions.Length)
+			{
+				throw new InvalidOperationException("Student " + num + " has mismatched schedule arrays.");
+			}
+
+			studentJson.scheduleBlocks = new ScheduleBlock[times.Length];
+			for (int k = 0; k < studentJson.scheduleBlocks.Length; k++)
+			{
+				studentJson.scheduleBlocks[k] = new ScheduleBlock(times[k], destinations[k], actions[k]);
+			}
+			studentJson.success = true;
+		}
+
 		for (int i = 10; i <= 20; i++)
 		{
 			array[i].name = "Reserved";
@@ -441,7 +436,7 @@ public class StudentJson : JsonData
 		float[] array2 = new float[array.Length];
 		for (int i = 0; i < array.Length; i++)
 		{
-			array2[i] = float.Parse(array[i]);
+			array2[i] = float.Parse(array[i], NumberStyles.Float, CultureInfo.InvariantCulture);
 		}
 		return array2;
 	}
