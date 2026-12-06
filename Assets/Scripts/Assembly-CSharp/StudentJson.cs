@@ -392,6 +392,7 @@ public class StudentJson : JsonData
 				int num = TFUtils.LoadInt(dictionary, "ID");
 
 				if (num == 0) break;
+				if (num < 0 || num >= array.Length) throw new InvalidDataException("Student ID is outside the supported range: " + num);
 
 				StudentJson studentJson = array[num];
 				studentJson.name = TFUtils.LoadString(dictionary, "Name");
@@ -401,7 +402,7 @@ public class StudentJson : JsonData
 				studentJson.club = (ClubType)TFUtils.LoadInt(dictionary, "Club");
 				studentJson.persona = (PersonaType)TFUtils.LoadInt(dictionary, "Persona");
 				studentJson.crush = TFUtils.LoadInt(dictionary, "Crush");
-				studentJson.breastSize = TFUtils.LoadFloat(dictionary, "BreastSize");
+				studentJson.breastSize = float.Parse(TFUtils.LoadString(dictionary, "BreastSize"), CultureInfo.InvariantCulture);
 				studentJson.strength = TFUtils.LoadInt(dictionary, "Strength");
 				studentJson.hairstyle = TFUtils.LoadString(dictionary, "Hairstyle");
 				studentJson.color = TFUtils.LoadString(dictionary, "Color");
@@ -417,6 +418,8 @@ public class StudentJson : JsonData
 				float[] array3 = ConstructTempFloatArray(TFUtils.LoadString(dictionary, "ScheduleTime"));
 				string[] array4 = ConstructTempStringArray(TFUtils.LoadString(dictionary, "ScheduleDestination"));
 				string[] array5 = ConstructTempStringArray(TFUtils.LoadString(dictionary, "ScheduleAction"));
+				if (array4.Length != array3.Length || array5.Length != array3.Length)
+					throw new InvalidDataException("Student " + num + " has mismatched schedule arrays.");
 
 				studentJson.scheduleBlocks = new ScheduleBlock[array3.Length];
 
