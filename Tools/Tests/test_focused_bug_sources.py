@@ -68,3 +68,34 @@ require("looping: 0" in scene and "playOnAwake: 0" in scene,
         "serialized scene includes a non-looping, non-auto-playing particle system")
 require("m_CastShadows: 1" in scene,
         "serialized scene includes a particle renderer configured to cast shadows")
+
+
+# Android startup and mobile input regression guards.
+json_data = read("Assets/Scripts/Assembly-CSharp/JsonData.cs")
+json_loader = read("Assets/Scripts/Assembly-CSharp/JsonDataLoader.cs")
+json_script = read("Assets/Scripts/Assembly-CSharp/JsonScript.cs")
+student_json = read("Assets/Scripts/Assembly-CSharp/StudentJson.cs")
+loading_script = read("Assets/Scripts/Assembly-CSharp/LoadingScript.cs")
+scene_loader = read("Assets/Scripts/Assembly-CSharp/SceneLoader.cs")
+mobile_input = read("Assets/Scripts/Assembly-CSharp/MobileInput.cs")
+
+require("ValidateCachedJsonArray" in json_data
+        and "JSON validation failed" in json_loader,
+        "preload rejects empty or malformed JSON before scene entry")
+require("WaitForPreload()" in loading_script and "WaitForPreload()" in scene_loader,
+        "both school-loading routes wait for JSON preload")
+require("if (!JsonDataLoader.IsDone)" in json_script
+        and "IsLoaded = true" in json_script,
+        "JsonScript initializes synchronously after preload and exposes completion")
+require("JsonReader.Deserialize<Dictionary<string, object>[]>(jsondata)" in student_json
+        and "Newtonsoft" not in student_json,
+        "student fallback uses the JSON parser already bundled with the project")
+require("CultureInfo.InvariantCulture" in student_json
+        and "Student ID is outside the supported range" in student_json
+        and "mismatched schedule arrays" in student_json,
+        "student numeric parsing and array bounds are validated")
+require("MobileControls.MaskTouchMouse ? 0 : UnityEngine.Input.touchCount" in mobile_input
+        and "if (MobileControls.MaskTouchMouse)" in mobile_input,
+        "legacy touch APIs are masked while custom gameplay touch controls are active")
+require('{ "A", "B", "X", "Y", "RB", "LB", "RS", "START", "LT" }' in mobile_input,
+        "mobile controls display labels matching their virtual controller actions")

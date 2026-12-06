@@ -336,3 +336,30 @@ This checkpoint expands the earlier Occult Knife note with a full source trace. 
 - Five outstanding symptoms remain separately tracked: (1) black duplicate/silhouette kill animation and the separate infirmary syringe incident (the earlier Occult Knife analysis remains separate; no confirmed fix); (2) grey screen/environment disappearing when losing or attempting to talk; (3) two-finger touch opening the in-game camera (source changes remain unverified on Poco); (4) Xbox-style labels instead of keyboard labels (source change remains unverified on Poco); and (5) partially unresolved character model/texture appearance. The debug overlay was source-hardened here but still requires a normal release build and visual/device verification.
 - Next checks on a capable Unity machine and Poco X8 Pro: import/compile; make and install a non-Development Android release and confirm this overlay is absent while normal touch controls/dialogue/notifications/pause UI still work; make a Development Build and confirm `Panel` and `StudentDebugInfo` appear; then reproduce the character appearance report while recording student identity, time/place, sanity, uniform/hairstyle, and whether body/face/hair/eyes are affected. On Poco also test the two touch fixes, UI label legibility, grey-screen reports, kill silhouettes, and syringe incident separately.
 - Current branch remains `perf/vision-distance-first`. This checkpoint preserves the earlier uncommitted `MobileInput.cs` and test changes. No commit or push was made. Unity, Unity Hub, imports, and Android builds were not run; none of these changes has been tested on the Poco X8 Pro.
+
+
+## Android startup and mobile-input follow-up (2026-12-06)
+
+This follow-up is isolated on `fix/android-json-startup` and proposed by draft PR #1. The original `perf/vision-distance-first` branch is unchanged.
+
+### Changes in this follow-up
+
+- Added asynchronous StreamingAssets text loading and a shared cache. Android paths are read with `UnityWebRequest`; ordinary desktop paths use `File.ReadAllText`.
+- Preload now validates each cached JSON document as an array of objects. Missing or malformed Topics/Credits data prevents the SchoolScene transition through both `LoadingScript` and `SceneLoader`. Students may use the embedded fallback.
+- `JsonScript` only waits when preload is not already complete. Its existing script execution order is -500, so after the normal gated scene transition it loads its arrays synchronously before ordinary Start methods.
+- Student fallback uses the repository's bundled JsonFx parser; no Newtonsoft package is declared in the project manifest. Added explicit fallback failure, student ID bounds, schedule-array length checks, and invariant-culture float parsing.
+- Mobile legacy touch access is masked during gameplay while the custom multi-touch controls remain able to read physical touches directly. Virtual labels now display A/B/X/Y, RB/LB/RS, START, and LT.
+
+### Static validation
+
+- Confirmed the three JSON source files exist and parse as JSON arrays.
+- Compared the 100 embedded student records with `Students.json`; they match.
+- Confirmed `com.unity.modules.unitywebrequest` is present and the project targets Unity 2023.1.20f1.
+- Added regression assertions to `Tools/Tests/test_focused_bug_sources.py` for JSON preload validation, both scene-loading gates, fallback parser availability, numeric/array checks, touch masking, and virtual labels.
+- No Unity Editor, import, Android build, or memory-heavy operation was run, in keeping with the earlier low-memory constraint. No actual C# compilation or phone test is claimed.
+
+### Still unresolved
+
+- The black duplicate/silhouette during the Occult Knife animation remains unproven. Earlier static checks found non-looping clips; the repeat path requires a fresh X press in the timed low-sanity window and clears its loop flag. A shadow-casting particle was noted but not proven to be the duplicate. No animation edit is justified without a reproduction.
+- The earlier static investigation did not establish the purple-student root cause. However, the user later reported that the purple issue appeared fixed, so it is not being treated as an active regression in this follow-up. Do not reintroduce speculative material changes unless the user reports it again.
+- The new changes still require Unity editor compilation, Android IL2CPP build, and on-device testing. In particular, verify scene startup ordering, missing/malformed JSON failure behavior, the touch/camera gesture, and button labels on the phone.

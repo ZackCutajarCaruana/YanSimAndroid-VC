@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -36,8 +37,16 @@ public class JsonScript : MonoBehaviour
 		}
 	}
 
-	private void Start()
+	public bool IsLoaded { get; private set; }
+
+	private IEnumerator Start()
 	{
+		// Normal scene routes wait before loading the scene. Keep a fallback wait for direct scene entry.
+		if (!JsonDataLoader.IsDone)
+		{
+			yield return JsonDataLoader.WaitForPreload();
+		}
+		if (!JsonDataLoader.IsSuccessful) { Debug.LogError("JsonScript: required JSON files failed to preload.\n" + JsonDataLoader.ErrorMessage); yield break; }
 		students = StudentJson.LoadFromJson(StudentJson.FilePath);
 		if (SceneManager.GetActiveScene().name == "SchoolScene")
 		{
@@ -46,6 +55,7 @@ public class JsonScript : MonoBehaviour
 			ReplaceDeadTeachers(studentManagerScript.FirstNames, studentManagerScript.LastNames);
 		}
 		else if (SceneManager.GetActiveScene().name == "CreditsScene") credits = CreditJson.LoadFromJson(CreditJson.FilePath);
+		IsLoaded = true;
 	}
 
 	private void ReplaceDeadTeachers(string[] firstNames, string[] lastNames)
