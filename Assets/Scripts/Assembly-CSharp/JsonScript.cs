@@ -41,7 +41,11 @@ public class JsonScript : MonoBehaviour
 
 	private IEnumerator Start()
 	{
-		yield return JsonDataLoader.WaitForPreload();
+		// Normal scene routes wait before loading the scene. Keep a fallback wait for direct scene entry.
+		if (!JsonDataLoader.IsDone)
+		{
+			yield return JsonDataLoader.WaitForPreload();
+		}
 		if (!JsonDataLoader.IsSuccessful) { Debug.LogError("JsonScript: required JSON files failed to preload.\n" + JsonDataLoader.ErrorMessage); yield break; }
 		students = StudentJson.LoadFromJson(StudentJson.FilePath);
 		if (SceneManager.GetActiveScene().name == "SchoolScene")
