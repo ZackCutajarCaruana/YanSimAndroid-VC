@@ -42,7 +42,7 @@ public class JsonScript : MonoBehaviour
 	private IEnumerator Start()
 	{
 		yield return JsonDataLoader.WaitForPreload();
-		if (!JsonDataLoader.IsSuccessful) { Debug.LogError("JsonScript: required JSON files failed to preload.\\n" + JsonDataLoader.ErrorMessage); yield break; }
+		if (!JsonDataLoader.IsSuccessful) { Debug.LogError("JsonScript: required JSON files failed to preload.\n" + JsonDataLoader.ErrorMessage); yield break; }
 		students = StudentJson.LoadFromJson(StudentJson.FilePath);
 		if (SceneManager.GetActiveScene().name == "SchoolScene")
 		{
