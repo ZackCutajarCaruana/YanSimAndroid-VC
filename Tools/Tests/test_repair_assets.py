@@ -47,8 +47,8 @@ require(all(f"- {{fileID: {go_id}}}" in gate_block for go_id in ("1444584229", "
 require(all(re.search(rf"^--- !u!1 &{go_id}$", scene, re.M)
             for go_id in ("1444584229", "1161830767")),
         "both gated panel GameObjects exist in the scene")
-require("Application.isEditor || Debug.isDebugBuild" in gate,
-        "diagnostics remain enabled in Editor and development builds")
+require("Application.isEditor || (Debug.isDebugBuild && !Application.isMobilePlatform)" in gate,
+        "diagnostics remain enabled in Editor and desktop development builds, and stay hidden on mobile")
 
 require("guid: 053552059665eb24a9105beffe7be701" in notification
         and "mSpriteName: Square" in notification,

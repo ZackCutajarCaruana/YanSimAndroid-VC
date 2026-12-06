@@ -73,7 +73,7 @@ public static class Input
 
 	public static bool GetKey(KeyCode key)
 	{
-		return UnityEngine.Input.GetKey(key);
+		return UnityEngine.Input.GetKey(key) || (key == KeyCode.LeftShift && MobileControls.SprintEnabled);
 	}
 
 	public static bool GetKey(string name)
@@ -226,7 +226,6 @@ public class MobileControls : MonoBehaviour
 	private const int Count = 9;
 	private const int LT = 8;
 	private static readonly string[] Names = new string[Count] { "A", "B", "X", "Y", "RB", "LB", "RS", "Start", "LT" };
-	private static readonly string[] Labels = new string[Count] { "E", "Q", "F", "R", "LCtrl", "LShift", "C", "Enter", "RMB" };
 
 	private static bool[] held = new bool[Count];
 	private static bool[] down = new bool[Count];
@@ -241,6 +240,9 @@ public class MobileControls : MonoBehaviour
 	private static int lookFinger = -1;
 	private static bool inGame;
 	private static bool active;
+	private static bool sprintEnabled;
+	private static YandereScript player;
+	private static TutorialWindowScript tutorial;
 
 	private Vector2[] centers = new Vector2[Count];
 	private float[] radii = new float[Count];
@@ -285,7 +287,7 @@ public class MobileControls : MonoBehaviour
 	// otherwise dragging to look would take photos / fire.
 	public static bool MaskMouse
 	{
-		get { return active && inGame && Time.timeScale > 0.1f; }
+		get { return active && inGame && Time.timeScale > 0.1f && !PhoneMenuOpen; }
 	}
 
 	public static bool MaskTouchMouse
@@ -293,10 +295,35 @@ public class MobileControls : MonoBehaviour
 		get { return active && inGame; }
 	}
 
+	public static bool SprintEnabled
+	{
+		get { return sprintEnabled; }
+	}
+
+	private static bool PhoneMenuOpen
+	{
+		get { return player != null && player.PauseScreen != null && player.PauseScreen.Show; }
+	}
+
+	private static bool TutorialOpen
+	{
+		get { return tutorial != null && tutorial.Show; }
+	}
+
+	private static bool GameplayControlsVisible
+	{
+		get { return active && inGame && Time.timeScale > 0.1f && !PhoneMenuOpen && !TutorialOpen; }
+	}
+
+	private static bool MenuControlsVisible
+	{
+		get { return active && inGame && Time.timeScale > 0.1f && PhoneMenuOpen; }
+	}
+
 	public static bool Held(string name)
 	{
 		int num = IndexOf(name);
-		return num >= 0 && held[num];
+		return num >= 0 && (held[num] || (num == 5 && sprintEnabled));
 	}
 
 	public static bool Down(string name)
@@ -313,7 +340,7 @@ public class MobileControls : MonoBehaviour
 
 	public static float Axis(string name)
 	{
-		if (!active)
+		if (!active || !(GameplayControlsVisible || MenuControlsVisible))
 		{
 			return 0f;
 		}
@@ -377,11 +404,23 @@ public class MobileControls : MonoBehaviour
 		SceneManager.sceneLoaded -= OnSceneLoaded;
 	}
 
+	private void OnApplicationPause(bool paused)
+	{
+		if (paused)
+		{
+			ReleaseAll();
+			PlayerPrefs.Save();
+		}
+	}
+
 	private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
 	{
 		// Gameplay-only behaviour (camera drag, mouse masking) is on only when the
 		// player character exists in the scene.
-		inGame = Object.FindObjectOfType<YandereScript>() != null;
+		player = Object.FindObjectOfType<YandereScript>();
+		inGame = player != null;
+		tutorial = inGame && player.StudentManager != null ? player.StudentManager.TutorialWindow : null;
+		sprintEnabled = false;
 		ReleaseAll();
 	}
 
@@ -407,20 +446,21 @@ public class MobileControls : MonoBehaviour
 	{
 		lastW = Screen.width;
 		lastH = Screen.height;
-		float num = (float)lastW;
-		float num2 = (float)lastH;
-		unit = num2 * 0.13f;
-		stickRadius = num2 * 0.12f;
+		Rect safeArea = Screen.safeArea;
+		float num = safeArea.xMax;
+		float num2 = safeArea.height;
+		unit = Mathf.Min(num2 * 0.13f, safeArea.width * 0.18f);
+		stickRadius = Mathf.Min(num2 * 0.12f, unit * 0.95f);
 		float num3 = unit;
-		centers[0] = new Vector2(num - 2f * num3, 1f * num3);      // A
-		centers[1] = new Vector2(num - 0.9f * num3, 2.1f * num3);  // B
-		centers[2] = new Vector2(num - 3.1f * num3, 2.1f * num3);  // X
-		centers[3] = new Vector2(num - 2f * num3, 3.2f * num3);    // Y
-		centers[4] = new Vector2(num - 0.9f * num3, 3.5f * num3);  // RB
-		centers[5] = new Vector2(num - 4.3f * num3, 2.2f * num3);  // Run (LB)
-		centers[6] = new Vector2(num - 4.3f * num3, 1f * num3);    // Crouch (RS)
-		centers[7] = new Vector2(num - 0.7f * num3, num2 - 0.7f * num3); // Start
-		centers[8] = new Vector2(num - 3.1f * num3, 3.5f * num3);  // Aim (LT)
+		centers[0] = new Vector2(num - 2f * num3, safeArea.yMin + 1f * num3);      // A
+		centers[1] = new Vector2(num - 0.9f * num3, safeArea.yMin + 2.1f * num3);  // B
+		centers[2] = new Vector2(num - 3.1f * num3, safeArea.yMin + 2.1f * num3);  // X
+		centers[3] = new Vector2(num - 2f * num3, safeArea.yMin + 3.2f * num3);    // Y
+		centers[4] = new Vector2(num - 0.9f * num3, safeArea.yMin + 3.5f * num3);  // RB
+		centers[5] = new Vector2(num - 4.3f * num3, safeArea.yMin + 2.2f * num3);  // Run (LB)
+		centers[6] = new Vector2(num - 4.3f * num3, safeArea.yMin + 1f * num3);    // Crouch (RS)
+		centers[7] = new Vector2(num - 0.7f * num3, safeArea.yMax - 0.7f * num3); // Start
+		centers[8] = new Vector2(num - 3.1f * num3, safeArea.yMin + 3.5f * num3); // Aim (LT)
 		for (int i = 0; i < Count; i++)
 		{
 			radii[i] = ((i == 7) ? 0.35f : 0.5f) * num3;
@@ -447,6 +487,14 @@ public class MobileControls : MonoBehaviour
 	{
 		for (int i = 0; i < Count; i++)
 		{
+			if (TutorialOpen && i != 0 && i != 1)
+			{
+				continue;
+			}
+			if (MenuControlsVisible && i != 0 && i != 1 && i != 7)
+			{
+				continue;
+			}
 			if (fingers[i] == -1 && Vector2.Distance(pos, centers[i]) <= radii[i] * 1.2f)
 			{
 				return i;
@@ -464,7 +512,13 @@ public class MobileControls : MonoBehaviour
 		}
 		look = Vector2.zero;
 		float num = ((Screen.dpi > 0f) ? (160f / Screen.dpi) : 0.5f) * 0.25f * LookSensitivity;
-		bool flag = inGame && Time.timeScale > 0.1f;
+		bool flag = GameplayControlsVisible;
+		bool menu = MenuControlsVisible;
+		bool inputEnabled = flag || menu || TutorialOpen;
+		if (!inputEnabled)
+		{
+			ReleaseAll();
+		}
 		int num2 = UnityEngine.Input.touchCount;
 		for (int i = 0; i < num2; i++)
 		{
@@ -472,15 +526,24 @@ public class MobileControls : MonoBehaviour
 			int fingerId = touch.fingerId;
 			if (touch.phase == TouchPhase.Began)
 			{
-				if (MobilePerformanceSettings.OwnsTouch(touch.position)) continue;
+				if (!inputEnabled || MobilePerformanceSettings.OwnsTouch(touch.position))
+				{
+					continue;
+				}
 				int num3 = HitButton(touch.position);
 				if (num3 >= 0)
 				{
+					if (num3 == 5 && !TutorialOpen)
+					{
+						sprintEnabled = !sprintEnabled;
+						down[num3] = true;
+						continue;
+					}
 					fingers[num3] = fingerId;
 					held[num3] = true;
 					down[num3] = true;
 				}
-				else if (stickFinger == -1 && touch.position.x < (float)Screen.width * 0.4f)
+				else if ((flag || (menu && touch.position.y < (float)Screen.height * 0.45f)) && stickFinger == -1 && touch.position.x < (float)Screen.width * 0.4f)
 				{
 					stickFinger = fingerId;
 					stickCenter = touch.position;
@@ -541,7 +604,7 @@ public class MobileControls : MonoBehaviour
 
 	private void OnGUI()
 	{
-		if (circle == null || MobilePerformanceSettings.IsOpen)
+		if (circle == null || MobilePerformanceSettings.IsOpen || !(GameplayControlsVisible || MenuControlsVisible || TutorialOpen))
 		{
 			return;
 		}
@@ -555,15 +618,27 @@ public class MobileControls : MonoBehaviour
 		float num = (float)Screen.height;
 		for (int i = 0; i < Count; i++)
 		{
+			if (TutorialOpen && i != 0 && i != 1)
+			{
+				continue;
+			}
+			if (MenuControlsVisible && i != 0 && i != 1 && i != 7)
+			{
+				continue;
+			}
+			if (!TutorialOpen && !MenuControlsVisible && !GameplayControlsVisible)
+			{
+				continue;
+			}
 			float num2 = radii[i];
 			Rect rect = new Rect(centers[i].x - num2, num - centers[i].y - num2, num2 * 2f, num2 * 2f);
 			labelStyle.fontSize = Mathf.Max(10, (int)(unit * ((i == 7) ? 0.22f : 0.3f)));
-			GUI.color = new Color(1f, 1f, 1f, held[i] ? Mathf.Min(1f, ButtonOpacity + 0.35f) : ButtonOpacity);
+			GUI.color = ((i == 5 && sprintEnabled) ? new Color(0.35f, 1f, 0.55f, 0.9f) : new Color(1f, 1f, 1f, held[i] ? Mathf.Min(1f, ButtonOpacity + 0.35f) : ButtonOpacity));
 			GUI.DrawTexture(rect, circle);
 			GUI.color = Color.white;
-			GUI.Label(rect, Labels[i], labelStyle);
+			GUI.Label(rect, MobileLabel(i), labelStyle);
 		}
-		if (stickFinger != -1)
+		if ((GameplayControlsVisible || MenuControlsVisible) && stickFinger != -1)
 		{
 			GUI.color = new Color(1f, 1f, 1f, ButtonOpacity * 0.6f);
 			GUI.DrawTexture(new Rect(stickCenter.x - stickRadius, num - stickCenter.y - stickRadius, stickRadius * 2f, stickRadius * 2f), circle);
@@ -573,5 +648,40 @@ public class MobileControls : MonoBehaviour
 			GUI.DrawTexture(new Rect(vector.x - num3, num - vector.y - num3, num3 * 2f, num3 * 2f), circle);
 			GUI.color = Color.white;
 		}
+		if (GameplayControlsVisible)
+		{
+			DrawFps();
+		}
+	}
+
+	private static string MobileLabel(int index)
+	{
+		switch (index)
+		{
+		case 0: return "USE";
+		case 1: return "BACK";
+		case 2: return "HIT";
+		case 3: return "ACT";
+		case 4: return "ITEM";
+		case 5: return "RUN";
+		case 6: return "SNEAK";
+		case 7: return "MENU";
+		default: return "AIM";
+		}
+	}
+
+	private static void DrawFps()
+	{
+		int fps = Time.unscaledDeltaTime > 0f ? Mathf.RoundToInt(1f / Time.unscaledDeltaTime) : 0;
+		GUIStyle style = new GUIStyle(GUI.skin.label);
+		style.fontSize = Mathf.Clamp(Screen.height / 42, 14, 24);
+		style.fontStyle = FontStyle.Bold;
+		style.stretchWidth = false;
+		Rect safeArea = Screen.safeArea;
+		Rect rect = new Rect(safeArea.xMin + 8f, Screen.height - safeArea.yMax + 8f, 120f, 32f);
+		style.normal.textColor = new Color(0f, 0f, 0f, 0.75f);
+		GUI.Label(new Rect(rect.x + 1f, rect.y + 1f, rect.width, rect.height), "FPS: " + fps, style);
+		style.normal.textColor = Color.white;
+		GUI.Label(rect, "FPS: " + fps, style);
 	}
 }

@@ -79,7 +79,7 @@ public class QualityManagerScript : MonoBehaviour
 		}
 		if (OptionGlobals.Sensitivity == 0)
 		{
-			OptionGlobals.Sensitivity = 3;
+			OptionGlobals.Sensitivity = 50;
 		}
 		UpdateFog();
 		UpdateAnims();

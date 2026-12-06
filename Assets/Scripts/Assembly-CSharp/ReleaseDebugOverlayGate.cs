@@ -1,8 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// Keeps scene-authored diagnostics available in the Editor and development
-/// builds while hiding them from normal player builds.
+/// Keeps scene-authored diagnostics available in the Editor and desktop
+/// development builds while hiding them on mobile and in release builds.
 /// </summary>
 [DefaultExecutionOrder(32000)]
 public sealed class ReleaseDebugOverlayGate : MonoBehaviour
@@ -11,12 +11,12 @@ public sealed class ReleaseDebugOverlayGate : MonoBehaviour
 
 	private void Awake()
 	{
-		SetDebugPanelsActive(Application.isEditor || Debug.isDebugBuild);
+		SetDebugPanelsActive(ShouldShowDebugPanels());
 	}
 
 	private void OnEnable()
 	{
-		if (!Application.isEditor && !Debug.isDebugBuild)
+		if (!ShouldShowDebugPanels())
 		{
 			SetDebugPanelsActive(false);
 		}
@@ -26,10 +26,15 @@ public sealed class ReleaseDebugOverlayGate : MonoBehaviour
 	{
 		// Keep release-only diagnostics hidden even if another script turns one
 		// of the serialized debug roots back on after Awake.
-		if (!Application.isEditor && !Debug.isDebugBuild)
+		if (!ShouldShowDebugPanels())
 		{
 			SetDebugPanelsActive(false);
 		}
+	}
+
+	private static bool ShouldShowDebugPanels()
+	{
+		return Application.isEditor || (Debug.isDebugBuild && !Application.isMobilePlatform);
 	}
 
 	private void SetDebugPanelsActive(bool active)

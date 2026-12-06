@@ -146,36 +146,36 @@ public class RPG_Camera : MonoBehaviour
 			camBottom = Physics.Linecast(base.transform.position, base.transform.position - Vector3.up * camBottomDistance);
 		}
 		bool flag = camBottom && base.transform.position.y - cameraPivot.transform.position.y <= 0f;
-		mouseX += Input.GetAxis("Mouse X") * mouseSpeed * (Time.deltaTime / Mathf.Clamp(Time.timeScale, 1E-10f, 1E+10f)) * (float)OptionGlobals.Sensitivity * 10f;
+		mouseX += Input.GetAxis("Mouse X") * mouseSpeed * (Time.deltaTime / Mathf.Clamp(Time.timeScale, 1E-10f, 1E+10f)) * (float)OptionGlobals.Sensitivity * 0.6f;
 		if (flag)
 		{
 			if (Input.GetAxis("Mouse Y") < 0f)
 			{
 				if (!OptionGlobals.InvertAxis)
 				{
-					mouseY -= Input.GetAxis("Mouse Y") * mouseSpeed * (Time.deltaTime / Mathf.Clamp(Time.timeScale, 1E-10f, 1E+10f)) * (float)OptionGlobals.Sensitivity * 10f;
+					mouseY -= Input.GetAxis("Mouse Y") * mouseSpeed * (Time.deltaTime / Mathf.Clamp(Time.timeScale, 1E-10f, 1E+10f)) * (float)OptionGlobals.Sensitivity * 0.6f;
 				}
 				else
 				{
-					mouseY += Input.GetAxis("Mouse Y") * mouseSpeed * (Time.deltaTime / Mathf.Clamp(Time.timeScale, 1E-10f, 1E+10f)) * (float)OptionGlobals.Sensitivity * 10f;
+					mouseY += Input.GetAxis("Mouse Y") * mouseSpeed * (Time.deltaTime / Mathf.Clamp(Time.timeScale, 1E-10f, 1E+10f)) * (float)OptionGlobals.Sensitivity * 0.6f;
 				}
 			}
 			else if (!OptionGlobals.InvertAxis)
 			{
-				mouseY -= Input.GetAxis("Mouse Y") * mouseSpeed * (Time.deltaTime / Mathf.Clamp(Time.timeScale, 1E-10f, 1E+10f)) * (float)OptionGlobals.Sensitivity * 10f;
+				mouseY -= Input.GetAxis("Mouse Y") * mouseSpeed * (Time.deltaTime / Mathf.Clamp(Time.timeScale, 1E-10f, 1E+10f)) * (float)OptionGlobals.Sensitivity * 0.6f;
 			}
 			else
 			{
-				mouseY += Input.GetAxis("Mouse Y") * mouseSpeed * (Time.deltaTime / Mathf.Clamp(Time.timeScale, 1E-10f, 1E+10f)) * (float)OptionGlobals.Sensitivity * 10f;
+				mouseY += Input.GetAxis("Mouse Y") * mouseSpeed * (Time.deltaTime / Mathf.Clamp(Time.timeScale, 1E-10f, 1E+10f)) * (float)OptionGlobals.Sensitivity * 0.6f;
 			}
 		}
 		else if (!OptionGlobals.InvertAxis)
 		{
-			mouseY -= Input.GetAxis("Mouse Y") * mouseSpeed * (Time.deltaTime / Mathf.Clamp(Time.timeScale, 1E-10f, 1E+10f)) * (float)OptionGlobals.Sensitivity * 10f;
+			mouseY -= Input.GetAxis("Mouse Y") * mouseSpeed * (Time.deltaTime / Mathf.Clamp(Time.timeScale, 1E-10f, 1E+10f)) * (float)OptionGlobals.Sensitivity * 0.6f;
 		}
 		else
 		{
-			mouseY += Input.GetAxis("Mouse Y") * mouseSpeed * (Time.deltaTime / Mathf.Clamp(Time.timeScale, 1E-10f, 1E+10f)) * (float)OptionGlobals.Sensitivity * 10f;
+			mouseY += Input.GetAxis("Mouse Y") * mouseSpeed * (Time.deltaTime / Mathf.Clamp(Time.timeScale, 1E-10f, 1E+10f)) * (float)OptionGlobals.Sensitivity * 0.6f;
 		}
 		mouseY = ClampAngle(mouseY, -89.5f, 89.5f);
 		mouseXSmooth = Mathf.SmoothDamp(mouseXSmooth, mouseX, ref mouseXVel, mouseSmoothingFactor);
