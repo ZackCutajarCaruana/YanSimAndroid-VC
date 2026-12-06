@@ -457,6 +457,7 @@ public class MobileControls : MonoBehaviour
 
 	private void Update()
 	{
+		if (MobilePerformanceSettings.IsOpen) { ReleaseAll(); return; }
 		if (Screen.width != lastW || Screen.height != lastH)
 		{
 			Layout();
@@ -471,6 +472,7 @@ public class MobileControls : MonoBehaviour
 			int fingerId = touch.fingerId;
 			if (touch.phase == TouchPhase.Began)
 			{
+				if (MobilePerformanceSettings.OwnsTouch(touch.position)) continue;
 				int num3 = HitButton(touch.position);
 				if (num3 >= 0)
 				{
@@ -539,7 +541,7 @@ public class MobileControls : MonoBehaviour
 
 	private void OnGUI()
 	{
-		if (circle == null)
+		if (circle == null || MobilePerformanceSettings.IsOpen)
 		{
 			return;
 		}
