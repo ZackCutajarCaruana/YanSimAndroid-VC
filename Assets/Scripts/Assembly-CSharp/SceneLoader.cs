@@ -42,6 +42,13 @@ public class SceneLoader : MonoBehaviour
 
 	private IEnumerator LoadNewScene()
 	{
+		yield return JsonDataLoader.WaitForPreload();
+		if (!JsonDataLoader.CanLoadSchool)
+		{
+			Debug.LogError("SceneLoader: required JSON unavailable. " + JsonDataLoader.FailureDetails);
+			yield break;
+		}
+
 		AsyncOperation async = SceneManager.LoadSceneAsync("SchoolScene");
 		while (!async.isDone)
 		{
