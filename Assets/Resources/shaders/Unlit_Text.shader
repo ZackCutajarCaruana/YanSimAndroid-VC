@@ -38,7 +38,7 @@ Shader "Unlit/Text" {
 			}
 
 			fixed4 frag(v2f i) : SV_Target {
-				return tex2D(_MainTex, i.uv) * i.color;
+				return fixed4(i.color.rgb, i.color.a * tex2D(_MainTex, i.uv).a);
 			}
 			ENDCG
 		}
