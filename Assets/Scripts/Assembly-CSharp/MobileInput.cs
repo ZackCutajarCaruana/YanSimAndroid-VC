@@ -59,12 +59,12 @@ public static class Input
 	// fully multi-touch.
 	public static int touchCount
 	{
-		get { return MobileControls.MaskMouse ? 0 : UnityEngine.Input.touchCount; }
+		get { return MobileControls.MaskTouchMouse ? 0 : UnityEngine.Input.touchCount; }
 	}
 
 	public static Touch GetTouch(int index)
 	{
-		if (MobileControls.MaskMouse)
+		if (MobileControls.MaskTouchMouse)
 		{
 			return default(Touch);
 		}
@@ -226,7 +226,7 @@ public class MobileControls : MonoBehaviour
 	private const int Count = 9;
 	private const int LT = 8;
 	private static readonly string[] Names = new string[Count] { "A", "B", "X", "Y", "RB", "LB", "RS", "Start", "LT" };
-	private static readonly string[] Labels = new string[Count] { "E", "Q", "F", "R", "LCtrl", "LShift", "C", "Enter", "RMB" };
+	private static readonly string[] Labels = new string[Count] { "A", "B", "X", "Y", "RB", "LB", "RS", "START", "LT" };
 
 	private static bool[] held = new bool[Count];
 	private static bool[] down = new bool[Count];
