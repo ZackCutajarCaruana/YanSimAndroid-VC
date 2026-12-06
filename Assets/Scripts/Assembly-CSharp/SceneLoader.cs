@@ -16,7 +16,7 @@ public class SceneLoader : MonoBehaviour
 
 	public GameObject DarkAnimation;
 
-	private void Start()
+	private IEnumerator Start()
 	{
 		Shader.WarmupAllShaders();
 		Time.timeScale = 1f;
@@ -33,7 +33,13 @@ public class SceneLoader : MonoBehaviour
 			LightAnimation.SetActive(false);
 			DarkAnimation.SetActive(true);
 		}
-		StartCoroutine(LoadNewScene());
+		yield return JsonDataLoader.WaitForPreload();
+		if (!JsonDataLoader.IsSuccessful)
+		{
+			Debug.LogError("SceneLoader: required JSON data could not be loaded. Remaining in the loading scene.\\n" + JsonDataLoader.ErrorMessage);
+			yield break;
+		}
+		yield return LoadNewScene();
 	}
 
 	private void Update()

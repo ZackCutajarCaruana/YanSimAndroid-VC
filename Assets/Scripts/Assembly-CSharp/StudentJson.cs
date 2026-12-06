@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Globalization;
 using UnityEngine;
 using UnityEngine.UI;
 using Newtonsoft.Json;
@@ -249,7 +250,7 @@ public class StudentJson : JsonData
 
 	public static StudentJson[] LoadFromJson(string path)
 	{
-		path = Path.Combine(Application.streamingAssetsPath, "Students.json");
+		if (string.IsNullOrEmpty(path)) path = FilePath;
 		string jsondata = @"[
 	{""ID"":""1"",""Name"":""Taro Yamada"",""Gender"":""1"",""Class"":""32"",""Seat"":""15"",""Club"":""0"",""Persona"":""1"",""Crush"":""0"",""BreastSize"":""0"",""Strength"":""0"",""Hairstyle"":""1"",""Color"":""Black"",""Eyes"":""Black"",""EyeType"":""Male"",""Stockings"":""None"",""Accessory"":""0"",""ScheduleTime"":""7_7_8_13.01_13.375_15.51_16_17.25_99_99"",""ScheduleDestination"":""Spawn_Locker_Hangout_Seat_LunchSpot_Seat_Clean_Hangout_Locker_Exit"",""ScheduleAction"":""Stand_Stand_Read_Sit_Eat_Sit_Clean_Read_Shoes_Stand"",""Info"":""An average student. \n \n Average grades, average looks, average life... \n \n I'm not sure what you see in him.""},
 	{""ID"":""2"",""Name"":""Sakyu Basu"",""Gender"":""0"",""Class"":""22"",""Seat"":""6"",""Club"":""0"",""Persona"":""6"",""Crush"":""0"",""BreastSize"":""1.5"",""Strength"":""0"",""Hairstyle"":""10"",""Color"":""Succubus1"",""Eyes"":""Succubus1"",""EyeType"":""Round"",""Stockings"":""None"",""Accessory"":""3"",""ScheduleTime"":""7_7_8_13_13.375_15.5_16_16.5_99"",""ScheduleDestination"":""Spawn_Locker_Hangout_Seat_LunchSpot_Seat_Clean_Locker_Exit"",""ScheduleAction"":""Stand_Stand_Socialize_Sit_Eat_Sit_Clean_Shoes_Stand"",""Info"":""Wears contact lenses. \n \n Enjoys spending time with her younger sister. \n \n Rumored to be a succubus disguised as a high school student...but only a fool would believe something like that.""},
@@ -352,42 +353,42 @@ public class StudentJson : JsonData
 	{""ID"":""99"",""Name"":""Kocho Shuyona"",""Gender"":""1"",""Class"":""3"",""Seat"":""0"",""Club"":""100"",""Persona"":""9"",""Crush"":""0"",""BreastSize"":""0"",""Strength"":""99"",""Hairstyle"":""1"",""Color"":""White"",""Eyes"":""Black"",""EyeType"":""N/A"",""Stockings"":""None"",""Accessory"":""0"",""ScheduleTime"":""0"",""ScheduleDestination"":""Nothing"",""ScheduleAction"":""Nothing"",""Info"":""The school's headmaster. \n \n An extremely reclusive person, he rarely leaves his office or addresses the student body in person. \n \n The center of numerous unsavory rumors, although none have been proven.""},
 	{""ID"":""100"",""Name"":""Info-chan"",""Gender"":""0"",""Class"":""0"",""Seat"":""0"",""Club"":""99"",""Persona"":""99"",""Crush"":""0"",""BreastSize"":""1"",""Strength"":""99"",""Hairstyle"":""1"",""Color"":""White"",""Eyes"":""Black"",""EyeType"":""N/A"",""Stockings"":""None"",""Accessory"":""0"",""ScheduleTime"":""0"",""ScheduleDestination"":""Nothing"",""ScheduleAction"":""Nothing"",""Info"":""Trying to look up my information? Don't bother. There is nothing that you need to know about me. You're a client, and I'm a provider. That's all we need to know about each other.""}
 ]";
-		using (WWW reader = new WWW(path))
-			{
-				while (!reader.isDone) { }
-
-				GameObject sector22 = GameObject.Find("sector22");
-				Text sector22Text = sector22.GetComponent<Text>();
-					
-				if (string.IsNullOrEmpty(reader.error))
-				{
-					Debug.Log("JSON read sector {!UNUSED} <" + reader.text.Length + ">");
-					if (reader.text.Length > 10) sector22Text.text = "JSON read sector {!UNUSED} <" + reader.text.Length + "> *isvalid";
-					else sector22Text.text = "JSON read sector <" + reader.text.Length + "> *isinvalid";
-				}
-				else
-				{
-					sector22Text.text = "JSON read error <" + reader.error + ">";
-					Debug.LogError("JSON read error <" + reader.error + ">");
-				}
-			}
-
-		StudentJson[] array = new StudentJson[101];
-		for (int i = 0; i < array.Length; i++)
+		StudentJson[] array = CreateStudentArray();
+		try
 		{
-			array[i] = new StudentJson();
+			Dictionary<string, object>[] entries = JsonData.Deserialize(path);
+			PopulateStudents(entries, array);
+			Debug.Log("Student JSON: loaded " + entries.Length + " entries from " + path);
 		}
-		GameObject loggerr = GameObject.Find("loggerr");
-		Text loggerrText = loggerr.GetComponent<Text>();
-		try {
-			
-			// This line deserializes the JSON data from the string into an array of dictionaries.
-			Dictionary<string, object>[] array2 = JsonConvert.DeserializeObject<Dictionary<string, object>[]>(jsondata);
-
-			loggerrText.text = "<" + "SO FAR __OK__" + ">";
-
-			foreach (Dictionary<string, object> dictionary in array2)
+		catch (Exception e)
+		{
+			Debug.LogError("Student JSON: external data failed (" + e.GetType().Name + ": " + e.Message + "). Trying embedded data.");
+			array = CreateStudentArray();
+			try
 			{
+				Dictionary<string, object>[] embedded = JsonConvert.DeserializeObject<Dictionary<string, object>[]>(jsondata);
+				PopulateStudents(embedded, array);
+				Debug.LogWarning("Student JSON: using embedded fallback data.");
+			}
+			catch (Exception fallbackError)
+			{
+				Debug.LogError("Student JSON: embedded fallback also failed: " + fallbackError);
+				throw new InvalidOperationException("Both external and embedded student data failed to load.", fallbackError);
+			}
+		}
+		for (int i = 10; i <= 20; i++)
+		{
+			array[i].name = "Reserved";
+		}
+		return array;
+	}
+
+
+	private static void PopulateStudents(Dictionary<string, object>[] entries, StudentJson[] array)
+	{
+		foreach (Dictionary<string, object> dictionary in entries)
+		{
+
 				int num = TFUtils.LoadInt(dictionary, "ID");
 
 				if (num == 0) break;
@@ -422,26 +423,23 @@ public class StudentJson : JsonData
 				for (int k = 0; k < studentJson.scheduleBlocks.Length; k++) studentJson.scheduleBlocks[k] = new ScheduleBlock(array3[k], array4[k], array5[k]);
 
 				studentJson.success = true;
-			}
-		} catch (Exception e) {
-			loggerrText.text = "<" + e.Message + ">";
-			Debug.LogError("JSON <" + e.Message + ">");
+			
 		}
-		
-		for (int i = 10; i <= 20; i++)
-		{
-			array[i].name = "Reserved";
-		}
-		return array;
 	}
 
+	private static StudentJson[] CreateStudentArray()
+	{
+		StudentJson[] result = new StudentJson[101];
+		for (int i = 0; i < result.Length; i++) result[i] = new StudentJson();
+		return result;
+	}
 	private static float[] ConstructTempFloatArray(string str)
 	{
 		string[] array = str.Split('_');
 		float[] array2 = new float[array.Length];
 		for (int i = 0; i < array.Length; i++)
 		{
-			array2[i] = float.Parse(array[i]);
+			array2[i] = float.Parse(array[i], CultureInfo.InvariantCulture);
 		}
 		return array2;
 	}
