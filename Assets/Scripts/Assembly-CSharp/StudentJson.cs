@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Globalization;
 using UnityEngine;
-using UnityEngine.UI;
 using Newtonsoft.Json;
 
 [Serializable]
@@ -249,7 +249,7 @@ public class StudentJson : JsonData
 
 	public static StudentJson[] LoadFromJson(string path)
 	{
-		path = Path.Combine(Application.streamingAssetsPath, "Students.json");
+		if (string.IsNullOrEmpty(path)) path = FilePath;
 		string jsondata = @"[
 	{""ID"":""1"",""Name"":""Taro Yamada"",""Gender"":""1"",""Class"":""32"",""Seat"":""15"",""Club"":""0"",""Persona"":""1"",""Crush"":""0"",""BreastSize"":""0"",""Strength"":""0"",""Hairstyle"":""1"",""Color"":""Black"",""Eyes"":""Black"",""EyeType"":""Male"",""Stockings"":""None"",""Accessory"":""0"",""ScheduleTime"":""7_7_8_13.01_13.375_15.51_16_17.25_99_99"",""ScheduleDestination"":""Spawn_Locker_Hangout_Seat_LunchSpot_Seat_Clean_Hangout_Locker_Exit"",""ScheduleAction"":""Stand_Stand_Read_Sit_Eat_Sit_Clean_Read_Shoes_Stand"",""Info"":""An average student. \n \n Average grades, average looks, average life... \n \n I'm not sure what you see in him.""},
 	{""ID"":""2"",""Name"":""Sakyu Basu"",""Gender"":""0"",""Class"":""22"",""Seat"":""6"",""Club"":""0"",""Persona"":""6"",""Crush"":""0"",""BreastSize"":""1.5"",""Strength"":""0"",""Hairstyle"":""10"",""Color"":""Succubus1"",""Eyes"":""Succubus1"",""EyeType"":""Round"",""Stockings"":""None"",""Accessory"":""3"",""ScheduleTime"":""7_7_8_13_13.375_15.5_16_16.5_99"",""ScheduleDestination"":""Spawn_Locker_Hangout_Seat_LunchSpot_Seat_Clean_Locker_Exit"",""ScheduleAction"":""Stand_Stand_Socialize_Sit_Eat_Sit_Clean_Shoes_Stand"",""Info"":""Wears contact lenses. \n \n Enjoys spending time with her younger sister. \n \n Rumored to be a succubus disguised as a high school student...but only a fool would believe something like that.""},
@@ -394,7 +394,7 @@ public class StudentJson : JsonData
 			studentJson.club = (ClubType)TFUtils.LoadInt(dictionary, "Club");
 			studentJson.persona = (PersonaType)TFUtils.LoadInt(dictionary, "Persona");
 			studentJson.crush = TFUtils.LoadInt(dictionary, "Crush");
-			studentJson.breastSize = TFUtils.LoadFloat(dictionary, "BreastSize");
+			studentJson.breastSize = float.Parse(TFUtils.LoadString(dictionary, "BreastSize"), NumberStyles.Float, CultureInfo.InvariantCulture);
 			studentJson.strength = TFUtils.LoadInt(dictionary, "Strength");
 			studentJson.hairstyle = TFUtils.LoadString(dictionary, "Hairstyle");
 			studentJson.color = TFUtils.LoadString(dictionary, "Color");

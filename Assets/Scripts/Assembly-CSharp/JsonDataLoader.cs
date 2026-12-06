@@ -77,7 +77,7 @@ public sealed class JsonDataLoader : MonoBehaviour
 		creditsLoaded = JsonData.HasCachedText(CreditJson.FilePath);
 
 		// StudentJson has an embedded fallback. Topics are mandatory for SchoolScene.
-		CanLoadSchool = topicsLoaded && (studentsLoaded || !string.IsNullOrEmpty(FailureDetails));
+		CanLoadSchool = topicsLoaded;
 		if (!studentsLoaded)
 		{
 			Debug.LogWarning("JsonDataLoader: Students.json was unavailable; StudentJson will try its embedded fallback.");
