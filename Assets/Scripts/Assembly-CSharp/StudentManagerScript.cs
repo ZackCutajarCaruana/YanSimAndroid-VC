@@ -616,15 +616,23 @@ public class StudentManagerScript : MonoBehaviour
 			Flowers.SetActive(false);
 		}
 		ID = 0;
-		for (ID = 1; ID < JSON.Students.Length; ID++)
+		ProblemID = -1;
+		if (JSON == null || JSON.Students == null || JSON.Students.Length < 101)
 		{
-			if (!JSON.Students[ID].Success)
+			ProblemID = 0;
+		}
+		else
+		{
+			for (ID = 1; ID <= 100; ID++)
 			{
-				ProblemID = ID;
-				break;
+				if (JSON.Students[ID] == null || !JSON.Students[ID].Success)
+				{
+					ProblemID = ID;
+					break;
+				}
 			}
 		}
-		if (ProblemID != -1)
+		if (ProblemID == -1)
 		{
 			if (ErrorLabel != null)
 			{
@@ -718,10 +726,11 @@ public class StudentManagerScript : MonoBehaviour
 		else
 		{
 			string text = string.Empty;
-			if (ProblemID > 1)
+			if (ProblemID > 0)
 			{
 				text = "The problem may be caused by Student " + ProblemID + ".";
 			}
+			Debug.LogError("StudentManager: student data unavailable or invalid, ProblemID=" + ProblemID);
 			if (ErrorLabel != null)
 			{
 				ErrorLabel.text = "The game cannot compile Students.JSON! There is a typo somewhere in the JSON file. The problem might be a missing quotation mark, a missing colon, a missing comma, or something else like that. Please find your typo and fix it, or revert to a backup of the JSON file. " + text;
