@@ -361,5 +361,5 @@ This follow-up is isolated on `fix/android-json-startup` and proposed by draft P
 ### Still unresolved
 
 - The black duplicate/silhouette during the Occult Knife animation remains unproven. Earlier static checks found non-looping clips; the repeat path requires a fresh X press in the timed low-sanity window and clears its loop flag. A shadow-casting particle was noted but not proven to be the duplicate. No animation edit is justified without a reproduction.
-- The purple-student appearance remains unresolved. The inspected default body materials and saved tints were white; the earlier GUID correction showed the black material belongs to a separate mesh, not the main body. Runtime-selected appearance, textures, shader/device behavior, or student-specific state still need evidence.
+- The earlier static investigation did not establish the purple-student root cause. However, the user later reported that the purple issue appeared fixed, so it is not being treated as an active regression in this follow-up. Do not reintroduce speculative material changes unless the user reports it again.
 - The new changes still require Unity editor compilation, Android IL2CPP build, and on-device testing. In particular, verify scene startup ordering, missing/malformed JSON failure behavior, the touch/camera gesture, and button labels on the phone.
