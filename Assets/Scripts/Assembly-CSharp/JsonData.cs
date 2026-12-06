@@ -79,6 +79,7 @@ public abstract class JsonData
 
 		using (UnityWebRequest request = UnityWebRequest.Get(path))
 		{
+			request.timeout = 20;
 			yield return request.SendWebRequest();
 			if (request.result != UnityWebRequest.Result.Success)
 			{
@@ -88,7 +89,13 @@ public abstract class JsonData
 				yield break;
 			}
 
-			TextCache[key] = RemoveBom(request.downloadHandler.text);
+			string body = RemoveBom(request.downloadHandler.text);
+			if (string.IsNullOrEmpty(body) || body.Trim().Length == 0)
+			{
+				if (onError != null) onError("Empty JSON response");
+				yield break;
+			}
+			TextCache[key] = body;
 		}
 	}
 
