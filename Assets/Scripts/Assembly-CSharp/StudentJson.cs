@@ -352,7 +352,11 @@ public class StudentJson : JsonData
 	{""ID"":""99"",""Name"":""Kocho Shuyona"",""Gender"":""1"",""Class"":""3"",""Seat"":""0"",""Club"":""100"",""Persona"":""9"",""Crush"":""0"",""BreastSize"":""0"",""Strength"":""99"",""Hairstyle"":""1"",""Color"":""White"",""Eyes"":""Black"",""EyeType"":""N/A"",""Stockings"":""None"",""Accessory"":""0"",""ScheduleTime"":""0"",""ScheduleDestination"":""Nothing"",""ScheduleAction"":""Nothing"",""Info"":""The school's headmaster. \n \n An extremely reclusive person, he rarely leaves his office or addresses the student body in person. \n \n The center of numerous unsavory rumors, although none have been proven.""},
 	{""ID"":""100"",""Name"":""Info-chan"",""Gender"":""0"",""Class"":""0"",""Seat"":""0"",""Club"":""99"",""Persona"":""99"",""Crush"":""0"",""BreastSize"":""1"",""Strength"":""99"",""Hairstyle"":""1"",""Color"":""White"",""Eyes"":""Black"",""EyeType"":""N/A"",""Stockings"":""None"",""Accessory"":""0"",""ScheduleTime"":""0"",""ScheduleDestination"":""Nothing"",""ScheduleAction"":""Nothing"",""Info"":""Trying to look up my information? Don't bother. There is nothing that you need to know about me. You're a client, and I'm a provider. That's all we need to know about each other.""}
 ]";
-		StudentJson[] array = CreateStudentArray();
+		StudentJson[] array = new StudentJson[101];
+		for (int i = 0; i < array.Length; i++)
+		{
+			array[i] = new StudentJson();
+		}
 		Dictionary<string, object>[] entries = null;
 
 		try
