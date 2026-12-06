@@ -47,6 +47,12 @@ public sealed class JsonDataLoader : MonoBehaviour
             string failure = null;
             yield return JsonData.LoadTextAsync(paths[i], delegate(string value) { loaded = true; },
                 delegate(string error) { failure = error; });
+            string validationError = null;
+            if (loaded && !JsonData.ValidateCachedJsonArray(paths[i], out validationError))
+            {
+                loaded = false;
+                failure = "JSON validation failed: " + validationError;
+            }
             if (!loaded)
             {
                 string message = "Could not preload '" + paths[i] + "': " + failure;
