@@ -35,24 +35,21 @@ The earlier transferred commit also modifies `Assets/Scenes/SchoolScene.unity`, 
 
 ### Validation so far
 
-- `git fetch origin` — passed; current fix branch still points to `32a4866`.
+- GitHub connectivity — verified with `git ls-remote`; `fix/android-streamingassets-json` now points to `baa56e43af6319f128b27833306b1e8eb35c5b2a`, a fast-forward from the required `32a4866` base.
 - `git diff --check` — passed after the final input and shadow changes.
 - `Tools/Tests/test_mobile_touch_routing_and_labels.py` — passed, including phone-page gating, sensitivity routing, shadow integration, and sprint cleanup.
 - `Tools/Tests/test_debug_overlay_release_gate.py` — passed all five tests.
 - `Tools/Tests/test_repair_assets.py`, `Tools/Tests/test_focused_bug_sources.py`, and `Tools/Tests/test_occult_attack_lifecycle.py` — passed.
 - `pytest` is unavailable (`No module named pytest`); the repository checks are standalone Python scripts/unittest cases.
-- No Unity Editor or C# compiler is available (`unity` resolves to an unrelated versioned command-line utility). No Unity compilation, Android device test, or APK build has run yet.
+- No local Unity Editor or C# compiler is available (`unity` resolves to an unrelated versioned command-line utility). The GitHub Actions APK workflow was dispatched on `baa56e43`; it was still `in_progress` at the last status check. Per the user's latest instruction, it will not be monitored or rerun here.
 
 ### Notification setup outside the repository
 
-- The environment exposes `/home/zack/.codex` as read-only, so direct installation of global Codex hooks was rejected by the filesystem sandbox. No project files contain the topic or notification configuration.
-- Prepared a private installer at `/home/zack/install_codex_ntfy.py` (mode 600). Running it writes the hook script, topic file, and hook configuration under `~/.codex` with private file permissions. Afterward restart Codex and review/trust the user hook with `/hooks`.
-- A direct test notification to the requested ntfy topic returned HTTP 200.
+- The ntfy topic file is available under `~/.codex`; a direct test notification to the configured topic previously returned HTTP 200.
 
 ### Remaining work and known limits
 
-- Commit the reviewed follow-up changes and push normally to `fix/android-streamingassets-json`; never force-push or merge into `perf/vision-distance-first`.
-- Start the existing GitHub Actions APK workflow after the push and report its result.
+- The user will start APK builds manually. No further build dispatches or status monitoring are authorized in this task.
 - Device validation is still required for phone-menu touch interactions, FPS and clock placement, NGUI appearance, aspect-ratio borders, button scaling, camera sensitivity and all-students-loaded performance. There is no Unity Profiler/device trace here, so no risky student AI or animation changes were made without a measured bottleneck.
 - The existing native phone settings page retains its original graphics controls; the additional Android-specific performance panel is available from a button within that page. Confirm the final layout on device across supported aspect ratios.
 - The private global notification installer must be run once outside the sandbox, then its hooks must be reviewed/trusted in Codex.
