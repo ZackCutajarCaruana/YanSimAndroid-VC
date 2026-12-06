@@ -23,6 +23,28 @@ public abstract class JsonData
         return JsonReader.Deserialize<Dictionary<string, object>[]>(value);
     }
 
+    internal static bool ValidateCachedJsonArray(string path, out string error)
+    {
+        string cached;
+        if (!TextCache.TryGetValue(path, out cached))
+        {
+            error = "No cached text is available.";
+            return false;
+        }
+        try
+        {
+            Dictionary<string, object>[] parsed = JsonReader.Deserialize<Dictionary<string, object>[]>(cached);
+            if (parsed == null) throw new InvalidDataException("The JSON root must be an array.");
+            error = null;
+            return true;
+        }
+        catch (Exception e)
+        {
+            error = e.GetType().Name + ": " + e.Message;
+            return false;
+        }
+    }
+
     internal static IEnumerator LoadTextAsync(string path, Action<string> onLoaded, Action<string> onError)
     {
         string cached;
