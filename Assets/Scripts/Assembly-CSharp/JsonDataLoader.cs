@@ -14,6 +14,7 @@ public sealed class JsonDataLoader : MonoBehaviour
     private static void ResetStatics()
     {
         started = false; IsDone = false; IsSuccessful = false; errors.Clear();
+        JsonData.ClearCache();
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
