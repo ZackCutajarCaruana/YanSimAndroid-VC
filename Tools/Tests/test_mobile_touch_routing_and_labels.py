@@ -74,12 +74,12 @@ for method in ("GetMouseButton(int button)", "GetMouseButtonDown(int button)", "
 camera_start = yandere.index(
     'if (!Input.GetButton("A") && !Input.GetButton("B") && !Input.GetButton("X") && '
     '!Input.GetButton("Y") && !StudentManager.Clock.UpdateBloom && '
-    '(Input.GetAxis("LT") > 0.5f || Input.GetMouseButton(1)))'
+    '(AimToggle || Input.GetMouseButton(1) || Aiming))'
 )
 camera_end = yandere.index("\n\t\t\t\tif (!Aiming &&", camera_start)
 camera_gate = yandere[camera_start:camera_end]
-require("Input.GetMouseButton(1)" in camera_gate and "Aiming = true;" in camera_gate,
-        "right mouse alone enters the in-game camera aim path; LB only changes phone options")
+require("Input.GetMouseButton(1)" in camera_gate and "AimToggle" in camera_gate and "Aiming = true;" in camera_gate,
+        "right mouse and the existing controller aim toggle enter the camera aim path")
 
 require("fingers[num3] = fingerId;" in mobile
         and "if (fingers[j] == fingerId)" in mobile
@@ -91,6 +91,10 @@ require("sprintEnabled = !sprintEnabled;" in mobile
         and 'num == 5 && sprintEnabled' in mobile
         and 'key == KeyCode.LeftShift && MobileControls.SprintEnabled' in mobile,
         "the touch Run button toggles the Left Shift sprint input")
+release_all = mobile.index("private void ReleaseAll()")
+require("sprintEnabled = false;" in mobile[release_all:mobile.index("private int HitButton", release_all)]
+        and "if (MobilePerformanceSettings.IsOpen) { ReleaseAll(); return; }" in mobile,
+        "sprint and held mobile inputs are cleared when the performance panel opens or input is interrupted")
 require("MenuControlsVisible" in mobile and "TutorialOpen" in mobile
         and "safeArea.xMax" in mobile and "safeArea.yMin" in mobile,
         "phone and tutorial UI switch to restricted controls and the layout respects Android safe areas")
@@ -105,6 +109,23 @@ require('GUI.HorizontalSlider' in settings and 'OptionGlobals.Sensitivity = roun
         "the in-game mobile settings screen has a working camera sensitivity slider")
 require(camera.count('(float)OptionGlobals.Sensitivity * 0.6f') == 7,
         "the sensitivity value affects horizontal and vertical camera input")
+
+performance = read("Assets/Scripts/Assembly-CSharp/MobilePerformanceSettings.cs")
+require("Resources.FindObjectsOfTypeAll<SettingsScript>()" in performance
+        and "instance.settingsPage.gameObject.activeInHierarchy" in performance
+        and 'GUI.Button(SettingsRect,open?"Close mobile settings":"Mobile performance")' in performance
+        and 'if (!PhoneSettingsVisible) { GUI.matrix=previousMatrix; return; }' in performance,
+        "performance settings are opened only from the active in-game phone Settings page")
+require("OwnsTouch(Vector2 touch)" in performance and "return IsOpen || instance.SettingsRect.Contains(point);" in performance,
+        "the phone performance entry point and settings panel reserve their touches from gameplay input")
+require("FindPhoneSettingsPage();" in performance and performance.count("FindPhoneSettingsPage();") == 2,
+        "phone page discovery is cached on startup and scene changes instead of searching every frame")
+require("OptionGlobals.DisableShadows = shadows == 0;" in performance
+        and "settingsPage.QualityManager.UpdateShadows();" in performance,
+        "Android shadow selections stay aligned with the game's directional-light shadow gate")
+require("public static bool ShowFps" in performance and "MobilePerformanceSettings.ShowFps" in mobile
+        and "clock.TimeText" not in performance,
+        "the top-left FPS counter follows its saved option without duplicating the game clock")
 
 school_scene = read("Assets/Scenes/SchoolScene.unity")
 def serialized_component(component_id):

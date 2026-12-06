@@ -469,6 +469,7 @@ public class MobileControls : MonoBehaviour
 
 	private void ReleaseAll()
 	{
+		sprintEnabled = false;
 		for (int i = 0; i < Count; i++)
 		{
 			held[i] = false;
@@ -515,6 +516,10 @@ public class MobileControls : MonoBehaviour
 		bool flag = GameplayControlsVisible;
 		bool menu = MenuControlsVisible;
 		bool inputEnabled = flag || menu || TutorialOpen;
+		if (!flag)
+		{
+			sprintEnabled = false;
+		}
 		if (!inputEnabled)
 		{
 			ReleaseAll();
@@ -648,9 +653,17 @@ public class MobileControls : MonoBehaviour
 			GUI.DrawTexture(new Rect(vector.x - num3, num - vector.y - num3, num3 * 2f, num3 * 2f), circle);
 			GUI.color = Color.white;
 		}
-		if (GameplayControlsVisible)
+		if (GameplayControlsVisible && MobilePerformanceSettings.ShowFps)
 		{
 			DrawFps();
+		}
+		if (GameplayControlsVisible && MobilePerformanceSettings.ShowMemory)
+		{
+			GUIStyle memoryStyle = new GUIStyle(labelStyle);
+			memoryStyle.fontSize = Mathf.Clamp(Screen.height / 60, 11, 18);
+			memoryStyle.normal.textColor = Color.white;
+			memoryStyle.fontStyle = FontStyle.Normal;
+			GUI.Label(new Rect(Screen.safeArea.xMin + 8f, Screen.height - Screen.safeArea.yMax + 36f, 160f, 24f), MobilePerformanceSettings.AllocatedMemoryMb + " MB", memoryStyle);
 		}
 	}
 

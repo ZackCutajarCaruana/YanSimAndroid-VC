@@ -4,14 +4,18 @@ using UnityEngine.SceneManagement;
 
 public sealed class MobilePerformanceSettings : MonoBehaviour
 {
-    private bool open, showFps, showClock, showMemory, saved;
+    private bool open, showFps, showMemory, saved;
     private static MobilePerformanceSettings instance;
-    public static bool IsOpen { get { return instance != null && instance.open; } }
-    public static bool OwnsTouch(Vector2 touch) { if (instance == null) return false; float s = Mathf.Max(.5f,Screen.height/540f); Vector2 point = new Vector2(touch.x/s,(Screen.height-touch.y)/s); return IsOpen || instance.SettingsRect.Contains(point); }
-    private Rect SettingsRect { get { return new Rect(Screen.width/Mathf.Max(.5f,Screen.height/540f)/2-52,8,104,38); } }
-    private float scale, distance, volume, elapsed;
-    private int frames, fps, cap, texture, aa, shadows, preset;
-    private ClockScript clock;
+    private SettingsScript settingsPage;
+    private static bool PhoneSettingsVisible { get { return instance != null && instance.settingsPage != null && instance.settingsPage.gameObject.activeInHierarchy; } }
+    public static bool IsOpen { get { return instance != null && instance.open && PhoneSettingsVisible; } }
+    public static bool ShowFps { get { return instance == null || instance.showFps; } }
+    public static bool ShowMemory { get { return instance != null && instance.showMemory; } }
+    public static long AllocatedMemoryMb { get { return UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576; } }
+    public static bool OwnsTouch(Vector2 touch) { if (instance == null || !PhoneSettingsVisible) return false; float s = Mathf.Max(.5f,Screen.height/540f); Vector2 point = new Vector2(touch.x/s,(Screen.height-touch.y)/s); return IsOpen || instance.SettingsRect.Contains(point); }
+    private Rect SettingsRect { get { float s=Mathf.Max(.5f,Screen.height/540f); Rect safe=Screen.safeArea; return new Rect((safe.xMin+safe.width*.5f)/s-76,(Screen.height-safe.yMax)/s+8,152,38); } }
+    private float scale, distance, volume;
+    private int cap, texture, aa, shadows, preset;
     private Vector2 scroll;
     private readonly int[] caps = {30,60,90,120,-1};
     private readonly string[] presets = {"Potato","Low","Balanced","High","Ultra","Custom"};
@@ -29,6 +33,7 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
     private void Awake()
     {
         instance = this;
+        FindPhoneSettingsPage();
         int nativeShort = Mathf.Min(Screen.currentResolution.width, Screen.currentResolution.height);
         int nativeLong = Mathf.Max(Screen.currentResolution.width, Screen.currentResolution.height);
         originalWidth = Screen.width >= Screen.height ? nativeLong : nativeShort;
@@ -44,20 +49,32 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
         shadows = Mathf.Clamp(PlayerPrefs.GetInt("Mobile.Shadows",0),0,2);
         preset = Mathf.Clamp(PlayerPrefs.GetInt("Mobile.Preset",5),0,5);
         showFps = PlayerPrefs.GetInt("Mobile.FPS",1)!=0;
-        showClock = PlayerPrefs.GetInt("Mobile.Clock",1)!=0;
         showMemory = PlayerPrefs.GetInt("Mobile.Memory",0)!=0;
         SceneManager.sceneLoaded += OnSceneLoaded;
         if (saved) { Apply(); ApplyResolution(); }
-        clock = FindObjectOfType<ClockScript>();
         StartCoroutine(ApplyAfterStart());
     }
     private void OnDestroy() { SceneManager.sceneLoaded -= OnSceneLoaded; if (instance == this) instance = null; }
-    private void OnSceneLoaded(Scene scene, LoadSceneMode mode) { open=false; clock = FindObjectOfType<ClockScript>(); StartCoroutine(ApplyAfterStart()); }
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode) { open=false; FindPhoneSettingsPage(); StartCoroutine(ApplyAfterStart()); }
+    private void FindPhoneSettingsPage()
+    {
+        settingsPage = null;
+        SettingsScript[] pages = Resources.FindObjectsOfTypeAll<SettingsScript>();
+        for (int i = 0; i < pages.Length; i++)
+        {
+            if (pages[i] != null && pages[i].gameObject.scene.IsValid())
+            {
+                settingsPage = pages[i];
+                return;
+            }
+        }
+    }
     private IEnumerator ApplyAfterStart() { yield return null; if (saved) Apply(); }
     private void Update()
     {
-        elapsed += Time.unscaledDeltaTime; frames++;
-        if(elapsed >= 0.5f) { fps = Mathf.RoundToInt(frames/elapsed); elapsed=0; frames=0; }
+        // This panel belongs to the in-game phone Settings page. Close it when
+        // that page is dismissed so no touch or gameplay input remains captured.
+        if (!PhoneSettingsVisible) open = false;
     }
     private void Apply()
     {
@@ -67,7 +84,16 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
         QualitySettings.antiAliasing=aa==0?0:1<<aa;
         QualitySettings.shadows=(ShadowQuality)shadows;
         QualitySettings.shadowDistance=distance;
+        ApplyGameShadowSetting();
         AudioListener.volume=volume;
+    }
+    private void ApplyGameShadowSetting()
+    {
+        // The game's quality manager also gates the directional light through
+        // OptionGlobals. Keep that switch aligned with the Android preset.
+        if (settingsPage == null || settingsPage.QualityManager == null) return;
+        OptionGlobals.DisableShadows = shadows == 0;
+        settingsPage.QualityManager.UpdateShadows();
     }
     private void ApplyResolution() { Screen.SetResolution(Mathf.Max(320,Mathf.RoundToInt(originalWidth*scale)),Mathf.Max(180,Mathf.RoundToInt(originalHeight*scale)),true); }
     private void Save()
@@ -77,7 +103,7 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
         ApplyResolution();
         PlayerPrefs.SetFloat("Mobile.Scale",scale); PlayerPrefs.SetFloat("Mobile.Distance",distance); PlayerPrefs.SetFloat("Mobile.Volume",volume);
         PlayerPrefs.SetInt("Mobile.Cap",cap); PlayerPrefs.SetInt("Mobile.Texture",texture); PlayerPrefs.SetInt("Mobile.AA",aa); PlayerPrefs.SetInt("Mobile.Shadows",shadows); PlayerPrefs.SetInt("Mobile.Preset",preset);
-        PlayerPrefs.SetInt("Mobile.FPS",showFps?1:0); PlayerPrefs.SetInt("Mobile.Clock",showClock?1:0); PlayerPrefs.SetInt("Mobile.Memory",showMemory?1:0); PlayerPrefs.Save();
+        PlayerPrefs.SetInt("Mobile.FPS",showFps?1:0); PlayerPrefs.SetInt("Mobile.Memory",showMemory?1:0); PlayerPrefs.Save();
     }
     private void SetPreset(int p)
     {
@@ -92,15 +118,14 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
         float s=Mathf.Max(.5f,Screen.height/540f);
         Matrix4x4 previousMatrix=GUI.matrix;
         GUI.matrix=Matrix4x4.TRS(Vector3.zero,Quaternion.identity,new Vector3(s,s,1));
-        float w=Screen.width/s;
-        if(GUI.Button(SettingsRect,open?"Close":"Settings")) { open=!open; }
-        string hud="";
-        if(showFps) hud+=fps+" FPS  ";
-        if(showClock && clock!=null) hud+=clock.TimeText+"  ";
-        if(showMemory) hud+= (UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong()/1048576)+" MB allocated";
-        GUI.Label(new Rect(12,8,w-132,35),hud);
+        if (!PhoneSettingsVisible) { GUI.matrix=previousMatrix; return; }
+        if(GUI.Button(SettingsRect,open?"Close mobile settings":"Mobile performance")) { open=!open; }
         if(!open){GUI.matrix=previousMatrix;return;}
-        GUILayout.BeginArea(new Rect(Mathf.Max(8,w/2-250),52,Mathf.Min(500,w-16),480),GUI.skin.box);
+        Rect safe=Screen.safeArea;
+        float safeX=safe.xMin/s, safeWidth=safe.width/s;
+        float panelWidth=Mathf.Min(500,safeWidth-16);
+        float panelHeight=Mathf.Min(480,safe.height/s-68);
+        GUILayout.BeginArea(new Rect(Mathf.Max(safeX+8,safeX+safeWidth/2-panelWidth/2),(Screen.height-safe.yMax)/s+52,panelWidth,panelHeight),GUI.skin.box);
         scroll=GUILayout.BeginScrollView(scroll);
         GUILayout.Label("Mobile performance");
         int p=GUILayout.SelectionGrid(preset,presets,3,GUILayout.Height(64)); if(p!=preset)SetPreset(p);
@@ -112,7 +137,7 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
         GUILayout.Label("Shadows"); shadows=GUILayout.SelectionGrid(shadows,new[]{"Off","Hard","Soft"},3,GUILayout.Height(32));
         GUILayout.Label("Shadow distance: "+Mathf.RoundToInt(distance)); distance=GUILayout.HorizontalSlider(distance,10,150);
         GUILayout.Label("Master volume: "+Mathf.RoundToInt(volume*100)+"%"); volume=GUILayout.HorizontalSlider(volume,0,1);
-        showFps=GUILayout.Toggle(showFps,"Show FPS"); showClock=GUILayout.Toggle(showClock,"Show game clock"); showMemory=GUILayout.Toggle(showMemory,"Show allocated memory");
+        showFps=GUILayout.Toggle(showFps,"Show FPS"); showMemory=GUILayout.Toggle(showMemory,"Show allocated memory");
         if(GUILayout.Button("Apply and save",GUILayout.Height(42))) { Save(); open=false; }
         GUILayout.EndScrollView(); GUILayout.EndArea(); GUI.matrix=previousMatrix;
     }
