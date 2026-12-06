@@ -36,7 +36,7 @@ public class SceneLoader : MonoBehaviour
 		yield return JsonDataLoader.WaitForPreload();
 		if (!JsonDataLoader.IsSuccessful)
 		{
-			Debug.LogError("SceneLoader: required JSON data could not be loaded. Remaining in the loading scene.\\n" + JsonDataLoader.ErrorMessage);
+			Debug.LogError("SceneLoader: required JSON data could not be loaded. Remaining in the loading scene.\n" + JsonDataLoader.ErrorMessage);
 			yield break;
 		}
 		yield return LoadNewScene();
