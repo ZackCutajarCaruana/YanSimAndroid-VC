@@ -579,18 +579,19 @@ public class MobileControls : MonoBehaviour
 		centers[6] = new Vector2(num - 4.3f * num3, safeArea.yMin + 1f * num3);    // Crouch (RS)
 		centers[7] = new Vector2(num - 0.7f * num3, safeArea.yMax - 1.8f * num3); // Start
 		centers[8] = new Vector2(num - 3.1f * num3, safeArea.yMin + 3.5f * num3); // Aim (LT)
-		centers[9] = new Vector2(safeArea.xMin + padding + 2f * num3, safeArea.yMin + padding + 3.7f * num3); // Store/drop
-		centers[10] = new Vector2(safeArea.xMin + padding + 2.5f * num3, safeArea.yMin + padding + 2.1f * num3); // Weapon menu
+		centers[Store] = new Vector2(safeArea.xMin + padding + 4.15f * num3, safeArea.yMax - .7f * num3); // Store/drop, away from movement
+		centers[Gear] = new Vector2(safeArea.xMin + padding + 2.9f * num3, safeArea.yMax - .7f * num3); // Weapon menu beside Map/Guide
 		centers[MapButton] = new Vector2(safeArea.xMin + padding + .65f * num3, safeArea.yMax - .7f * num3);
 		centers[Guide] = new Vector2(safeArea.xMin + padding + 1.65f * num3, safeArea.yMax - .7f * num3);
-		centers[11] = centers[10] + new Vector2(0f, num3 * 1.1f);
-		centers[12] = centers[10] + new Vector2(0f, -num3 * 1.1f);
-		centers[13] = centers[10] + new Vector2(-num3 * 1.1f, 0f);
-		centers[14] = centers[10] + new Vector2(num3 * 1.1f, 0f);
+		Vector2 navigationCenter = new Vector2(safeArea.xMin + padding + 2.5f * num3, safeArea.yMin + padding + 2.1f * num3);
+		centers[11] = navigationCenter + new Vector2(0f, num3 * 1.1f);
+		centers[12] = navigationCenter + new Vector2(0f, -num3 * 1.1f);
+		centers[13] = navigationCenter + new Vector2(-num3 * 1.1f, 0f);
+		centers[14] = navigationCenter + new Vector2(num3 * 1.1f, 0f);
 		for (int i = 0; i < Count; i++)
 		{
-			radii[i] = ((i == 7 || i >= DpadUp) ? 0.35f : ((i == Gear || i == Store) ? 0.42f : 0.5f)) * num3;
-			if (i != 7 && i != MapButton && i != Guide) centers[i].y += lastInset * safeArea.height * .12f;
+			radii[i] = ((i == 7 || i >= DpadUp) ? 0.35f : ((i == Gear || i == Store) ? 0.52f : 0.5f)) * num3;
+			if (i != 7 && i != MapButton && i != Guide && i != Gear && i != Store) centers[i].y += lastInset * safeArea.height * .12f;
 			if (i <= LT) centers[i].x -= unit * .55f * lastButtonInset;
 			if (lastLeftHanded) centers[i].x = safeArea.xMin + safeArea.xMax - centers[i].x;
 			centers[i].x = Mathf.Clamp(centers[i].x, safeArea.xMin + padding + radii[i], safeArea.xMax - padding - radii[i]);
