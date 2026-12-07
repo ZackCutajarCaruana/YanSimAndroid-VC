@@ -23,6 +23,34 @@ class AndroidRegressions(unittest.TestCase):
             self.assertIn(f'case "{action}":', controls)
         self.assertIn("phone.Quitting", controls)
 
+    def test_non_phone_modals_get_directional_actions_and_back(self):
+        controls = script("MobileInput")
+        tape = script("TapePlayerScript")
+        self.assertIn("Time.timeScale = 0.0001f;", tape)
+        self.assertIn("inGame && Time.timeScale <= SuspendedSimulationScale", controls)
+        self.assertIn("if (SequenceControlsVisible) return i <= 3 || (i >= DpadUp && i <= DpadRight)", controls)
+        tape_menu = script("TapePlayerMenuScript")
+        self.assertIn('Input.GetButtonDown("B")', tape_menu)
+        self.assertIn("InputManager.DPadRight", tape_menu)
+        self.assertIn('player.Aiming ? "PHOTO" : "LAUGH"', controls)
+
+    def test_sanity_restores_each_materials_base_color(self):
+        manager = script("StudentManagerScript")
+        self.assertIn("material.GetColor(MainColorId)", manager)
+        self.assertIn("pair.Key.SetColor(MainColorId, pair.Value)", manager)
+        self.assertIn("renderer.GetMaterials(sanityMaterials)", manager)
+        self.assertNotIn(".UpdateTextures()", script("YandereScript"))
+
+    def test_diagnostics_are_opt_in_and_disposable(self):
+        settings = script("MobilePerformanceSettings")
+        diagnostics = script("MobilePerformanceDiagnostics")
+        self.assertIn('PlayerPrefs.GetInt("Mobile.FrameTimes",0)', settings)
+        self.assertIn("diagnostics?.Dispose()", settings)
+        self.assertIn("MobileControls.IsGameplayActive", settings)
+        self.assertIn("Array.Sort(sorted, 0, count)", diagnostics)
+        self.assertIn("SDK_INT", diagnostics)
+        self.assertIn("drawCalls.Dispose()", diagnostics)
+
     def test_gameplay_actions_are_visible_and_routed(self):
         controls = script("MobileInput")
         self.assertIn("|| i == MapButton || i == Guide", controls)

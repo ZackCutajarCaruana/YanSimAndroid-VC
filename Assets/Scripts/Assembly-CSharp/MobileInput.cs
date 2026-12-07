@@ -264,9 +264,10 @@ public class MobileControls : MonoBehaviour
 	private int lastW;
 	private int lastH;
 	private Rect lastSafeArea;
-	private float lastSize, lastInset;
+	private float lastSize, lastInset, lastStickSize;
 	private Texture2D circle;
 	private GUIStyle labelStyle;
+	private GUIStyle diagnosticsStyle;
 
 	public static bool AnyHeld
 	{
@@ -312,7 +313,7 @@ public class MobileControls : MonoBehaviour
 
 	public static bool SprintEnabled
 	{
-		get { return sprintEnabled; }
+		get { return sprintEnabled || (MobilePerformanceSettings.HoldToSprint && GameplayControlsVisible && held[5]); }
 	}
 
 	private static bool PhoneMenuOpen
@@ -326,6 +327,8 @@ public class MobileControls : MonoBehaviour
 	}
 
 	private const float SuspendedSimulationScale = 0.1f;
+
+	public static bool IsGameplayActive => GameplayControlsVisible;
 
 	private static bool GameplayControlsVisible
 	{
@@ -466,6 +469,7 @@ public class MobileControls : MonoBehaviour
 	private void OnDestroy()
 	{
 		active = false;
+		if (circle != null) Destroy(circle);
 		SceneManager.sceneLoaded -= OnSceneLoaded;
 	}
 
@@ -528,7 +532,8 @@ public class MobileControls : MonoBehaviour
 		lastSize = MobilePerformanceSettings.ControlsSize;
 		lastInset = MobilePerformanceSettings.ControlsInset;
 		unit = Mathf.Min(num2 * 0.13f, safeArea.width * 0.14f) * lastSize;
-		stickRadius = Mathf.Min(num2 * 0.12f, unit * 0.95f);
+		lastStickSize = MobilePerformanceSettings.StickSize;
+		stickRadius = Mathf.Min(num2 * 0.12f, unit * 0.95f) * lastStickSize;
 		float num3 = unit;
 		centers[0] = new Vector2(num - 2f * num3, safeArea.yMin + 1f * num3);      // A
 		centers[1] = new Vector2(num - 0.9f * num3, safeArea.yMin + 2.1f * num3);  // B
@@ -608,7 +613,7 @@ public class MobileControls : MonoBehaviour
 	{
 		ClearEdges();
 		if (MobilePerformanceSettings.IsOpen) { ReleaseAll(); return; }
-		if (Screen.width != lastW || Screen.height != lastH || Screen.safeArea != lastSafeArea || lastSize != MobilePerformanceSettings.ControlsSize || lastInset != MobilePerformanceSettings.ControlsInset)
+		if (Screen.width != lastW || Screen.height != lastH || Screen.safeArea != lastSafeArea || lastSize != MobilePerformanceSettings.ControlsSize || lastInset != MobilePerformanceSettings.ControlsInset || lastStickSize != MobilePerformanceSettings.StickSize)
 		{
 			Layout();
 		}
@@ -666,7 +671,7 @@ public class MobileControls : MonoBehaviour
 						down[num3] = true;
 						continue;
 					}
-					if (num3 == 5 && flag)
+					if (num3 == 5 && flag && !MobilePerformanceSettings.HoldToSprint)
 					{
 						sprintEnabled = !sprintEnabled;
 						down[num3] = true;
@@ -718,7 +723,8 @@ public class MobileControls : MonoBehaviour
 				{
 					Vector2 vector = Vector2.ClampMagnitude((touch.position - stickCenter) / stickRadius, 1f);
 					stickKnob = vector;
-					stick = ((vector.magnitude < 0.15f) ? Vector2.zero : vector);
+					float deadzone = MobilePerformanceSettings.StickDeadzone;
+					stick = ((vector.sqrMagnitude < deadzone * deadzone) ? Vector2.zero : vector);
 				}
 				if (lookFinger == fingerId && flag)
 				{
@@ -787,7 +793,7 @@ public class MobileControls : MonoBehaviour
 			string mobileLabel = MobileLabel(i);
 			float labelScale = (i == 7) ? 0.22f : (mobileLabel.Length > 4 ? 0.17f : (mobileLabel.Length > 3 ? 0.22f : 0.28f));
 			labelStyle.fontSize = Mathf.Max(10, (int)(unit * labelScale));
-			bool activeButton = (i == 5 && sprintEnabled) || (i == Gear && WeaponMenuOpen);
+			bool activeButton = (i == 5 && SprintEnabled) || (i == Gear && WeaponMenuOpen);
 			GUI.color = (activeButton ? new Color(0.35f, 1f, 0.55f, 0.9f) : new Color(1f, 1f, 1f, held[i] ? Mathf.Min(1f, ButtonOpacity + 0.35f) : ButtonOpacity));
 			GUI.DrawTexture(rect, circle);
 			GUI.color = Color.white;
@@ -817,20 +823,23 @@ public class MobileControls : MonoBehaviour
 			float padding = Mathf.Clamp(Mathf.Min(safeArea.width, safeArea.height) * 0.025f, 10f, 28f);
 			GUI.Label(new Rect(safeArea.xMin + padding, Screen.height - safeArea.yMax + padding + MobilePerformanceSettings.FpsHeight, 160f, 24f), MobilePerformanceSettings.AllocatedMemoryMb + " MB", memoryStyle);
 		}
-		if (GameplayControlsVisible && MobilePerformanceSettings.ShowFrameTimes)
+		string diagnosticSummary = MobilePerformanceSettings.DiagnosticsSummary;
+		if (GameplayControlsVisible && MobilePerformanceSettings.ShowFrameTimes && diagnosticSummary != null)
 		{
 			Rect safeArea = Screen.safeArea;
 			float padding = Mathf.Clamp(Mathf.Min(safeArea.width, safeArea.height) * 0.025f, 10f, 28f);
 			float y = Screen.height - safeArea.yMax + padding;
 			if (MobilePerformanceSettings.ShowFps) y += MobilePerformanceSettings.FpsHeight;
 			if (MobilePerformanceSettings.ShowMemory) y += 24f;
-			GUIStyle timingStyle = new GUIStyle(labelStyle);
-			timingStyle.fontSize = Mathf.Clamp(Screen.height / 70, 10, 16);
-			timingStyle.fontStyle = FontStyle.Normal;
-			timingStyle.normal.textColor = Color.white;
-			string cpu = MobilePerformanceSettings.CpuFrameMs >= 0f ? MobilePerformanceSettings.CpuFrameMs.ToString("0.0") + " ms" : "n/a";
-			string gpu = MobilePerformanceSettings.GpuFrameMs >= 0f ? MobilePerformanceSettings.GpuFrameMs.ToString("0.0") + " ms" : "n/a";
-			GUI.Label(new Rect(safeArea.xMin + padding, y, 310f, 24f), "CPU " + cpu + "  GPU " + gpu + "  UI batches " + UIDrawCall.activeList.size, timingStyle);
+			if (diagnosticsStyle == null)
+			{
+				diagnosticsStyle = new GUIStyle(GUI.skin.box);
+				diagnosticsStyle.alignment = TextAnchor.UpperLeft;
+				diagnosticsStyle.normal.textColor = Color.white;
+			}
+			diagnosticsStyle.fontSize = Mathf.Clamp(Screen.height / 64, 10, 20);
+			GUI.Box(new Rect(safeArea.xMin + padding, y, Mathf.Min(safeArea.width - 2f * padding,
+				diagnosticsStyle.fontSize * 42f), diagnosticsStyle.fontSize * 6f), diagnosticSummary, diagnosticsStyle);
 		}
 	}
 

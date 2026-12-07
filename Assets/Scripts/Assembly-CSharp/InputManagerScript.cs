@@ -41,11 +41,13 @@ public class InputManagerScript : MonoBehaviour
 		{
 			TappedUp = !DPadUp;
 			DPadUp = true;
+			DPadDown = false;
 		}
 		else if (dpadY < -0.5f)
 		{
 			TappedDown = !DPadDown;
 			DPadDown = true;
+			DPadUp = false;
 		}
 		else
 		{
@@ -56,13 +58,15 @@ public class InputManagerScript : MonoBehaviour
 		{
 			if (vertical > 0.5f)
 			{
-				TappedUp = !StickUp;
-				StickUp = !TappedDown;
+				TappedUp |= !StickUp;
+				StickUp = true;
+				StickDown = false;
 			}
 			else if (vertical < -0.5f)
 			{
-				TappedDown = !StickDown;
-				StickDown = !TappedUp;
+				TappedDown |= !StickDown;
+				StickDown = true;
+				StickUp = false;
 			}
 			else
 			{
@@ -74,11 +78,13 @@ public class InputManagerScript : MonoBehaviour
 		{
 			TappedRight = !DPadRight;
 			DPadRight = true;
+			DPadLeft = false;
 		}
 		else if (dpadX < -0.5f)
 		{
 			TappedLeft = !DPadLeft;
 			DPadLeft = true;
+			DPadRight = false;
 		}
 		else
 		{
