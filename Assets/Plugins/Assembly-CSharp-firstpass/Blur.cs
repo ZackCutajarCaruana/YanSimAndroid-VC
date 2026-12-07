@@ -47,36 +47,9 @@ public class Blur : PostEffectsBase
 
 	private void OnRenderImage(RenderTexture source, RenderTexture destination)
 	{
-		//if (!CheckResources())
-		//{
-		//	Graphics.Blit(source, destination);
-		//	return;
-		//}
-		//float num = 1f / (float)(1 << downsample);
-		//blurMaterial.SetVector("_Parameter", new Vector4(blurSize * num, (0f - blurSize) * num, 0f, 0f));
-		//source.filterMode = FilterMode.Bilinear;
-		//int width = source.width >> downsample;
-		//int height = source.height >> downsample;
-		//RenderTexture renderTexture = RenderTexture.GetTemporary(width, height, 0, source.format);
-		//renderTexture.filterMode = FilterMode.Bilinear;
-		//Graphics.Blit(source, renderTexture, blurMaterial, 0);
-		//int num2 = ((blurType != 0) ? 2 : 0);
-		//for (int i = 0; i < blurIterations; i++)
-		//{
-		//	float num3 = i;
-		//	blurMaterial.SetVector("_Parameter", new Vector4(blurSize * num + num3, (0f - blurSize) * num - num3, 0f, 0f));
-		//	RenderTexture temporary = RenderTexture.GetTemporary(width, height, 0, source.format);
-		//	temporary.filterMode = FilterMode.Bilinear;
-		//	Graphics.Blit(renderTexture, temporary, blurMaterial, 1 + num2);
-		//	RenderTexture.ReleaseTemporary(renderTexture);
-		//	renderTexture = temporary;
-		//	temporary = RenderTexture.GetTemporary(width, height, 0, source.format);
-		//	temporary.filterMode = FilterMode.Bilinear;
-		//	Graphics.Blit(renderTexture, temporary, blurMaterial, 2 + num2);
-		//	RenderTexture.ReleaseTemporary(renderTexture);
-		//	renderTexture = temporary;
-		//}
-		//Graphics.Blit(renderTexture, destination);
-		//RenderTexture.ReleaseTemporary(renderTexture);
+		// The exported FastBlur shader is a placeholder and the original blur
+		// implementation is unavailable. An image effect must still write its
+		// destination every frame, or the camera can display stale contents.
+		Graphics.Blit(source, destination);
 	}
 }
