@@ -22,3 +22,12 @@ Eight targeted source checks against the pushed files passed: UV order, vertex g
 - Preserve the verified textures, save validation and mobile performance improvements.
 
 No APK build was dispatched or monitored, no existing branch was changed or merged. Integrate with the concurrent Codex work only after reviewing overlapping edits.
+
+## Follow-up: distance-dependent student colours
+
+The user reported that every distant student shows the coloured model issue. LowPolyStudentScript replaces the main renderer with MyMesh above LowDetailThreshold; teacher conversion assigns TeacherMesh, and the repository contains LowPolySchoolboy and LowPolySchoolgirl mesh assets. QualityManagerScript sets the threshold to LowDetailStudents * 10 metres. Prior Android first-run defaults and Potato/Low/Balanced presets enabled the proxy at 10 m.
+
+- Android first-run defaults now select full models. A one-time per-profile migration switches existing Android profiles to full models, before updating the LOD threshold.
+- Mobile presets no longer overwrite the original Low Detail Students option. The keyboard low-quality shortcut also keeps full models on Android; desktop behavior is preserved.
+- The original Low Detail Students setting remains available for intentional manual opt-in. The support report identifies the actual active renderer, threshold and shader/tint/texture information.
+- This is a safe workaround for the suspect exported proxy models, not a reconstruction of their original materials. Validate both male and female students, teachers, and other student variants at several distances. Benchmark with LOD off; full meshes may cost extra GPU/CPU time. Keep other distance and animation optimizations enabled. If colors persist with LOD off, inspect the reported active materials.
