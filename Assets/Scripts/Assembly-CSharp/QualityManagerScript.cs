@@ -62,18 +62,19 @@ public class QualityManagerScript : MonoBehaviour
 	public void Start()
 	{
 		DepthOfField34[] components = Camera.main.GetComponents<DepthOfField34>();
-		ExperimentalDepthOfField34 = components[1];
+		if (components.Length > 1) ExperimentalDepthOfField34 = components[1];
 		ToggleExperiment();
 		if (OptionGlobals.ParticleCount == 0)
 		{
 			OptionGlobals.ParticleCount = 3;
 		}
+		if (OptionGlobals.DrawDistanceLimit <= 0) OptionGlobals.DrawDistanceLimit = 350;
 		if (OptionGlobals.DrawDistance == 0)
 		{
 			OptionGlobals.DrawDistanceLimit = 350;
 			OptionGlobals.DrawDistance = 350;
 		}
-		if (OptionGlobals.DisableFarAnimations == 0)
+		if (!Application.isMobilePlatform && OptionGlobals.DisableFarAnimations == 0)
 		{
 			OptionGlobals.DisableFarAnimations = 5;
 		}
@@ -91,10 +92,6 @@ public class QualityManagerScript : MonoBehaviour
 		UpdateDrawDistance();
 		UpdateLowDetailStudents();
 		Settings.ToggleBackground();
-		if (!OptionGlobals.DepthOfField)
-		{
-			ToggleExperiment();
-		}
 	}
 
 	public void UpdateParticles()
@@ -317,7 +314,7 @@ public class QualityManagerScript : MonoBehaviour
 
 	public void UpdateBloom()
 	{
-		BloomEffect.enabled = !OptionGlobals.DisableBloom;
+		if (BloomEffect != null) BloomEffect.enabled = !OptionGlobals.DisableBloom;
 	}
 
 	public void UpdateLowDetailStudents()
@@ -379,7 +376,7 @@ public class QualityManagerScript : MonoBehaviour
 		{
 			OptionGlobals.DrawDistance = OptionGlobals.DrawDistanceLimit;
 		}
-		Camera.main.farClipPlane = OptionGlobals.DrawDistance;
+		Yandere.MainCamera.farClipPlane = OptionGlobals.DrawDistance;
 		RenderSettings.fogEndDistance = OptionGlobals.DrawDistance;
 		Yandere.Smartphone.farClipPlane = OptionGlobals.DrawDistance;
 	}
@@ -419,20 +416,10 @@ public class QualityManagerScript : MonoBehaviour
 
 	public void ToggleExperiment()
 	{
-		if (!ExperimentalBloomAndLensFlares.enabled)
-		{
-			ExperimentalBloomAndLensFlares.enabled = true;
-			ExperimentalDepthOfField34.enabled = false;
-			ExperimentalSSAOEffect.enabled = false;
-			BloomEffect.enabled = true;
-		}
-		else
-		{
-			ExperimentalBloomAndLensFlares.enabled = false;
-			ExperimentalDepthOfField34.enabled = false;
-			ExperimentalSSAOEffect.enabled = false;
-			BloomEffect.enabled = false;
-		}
+		if (ExperimentalBloomAndLensFlares != null) ExperimentalBloomAndLensFlares.enabled = OptionGlobals.DepthOfField;
+		if (ExperimentalDepthOfField34 != null) ExperimentalDepthOfField34.enabled = false;
+		if (ExperimentalSSAOEffect != null) ExperimentalSSAOEffect.enabled = false;
+		UpdateBloom();
 	}
 
 	public void RimLight()

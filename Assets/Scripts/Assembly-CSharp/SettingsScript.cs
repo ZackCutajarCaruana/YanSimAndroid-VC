@@ -295,7 +295,7 @@ public class SettingsScript : MonoBehaviour
 
 	private void OnGUI()
 	{
-		if (!Application.isMobilePlatform || !base.gameObject.activeInHierarchy || SensitivityLabel == null)
+		if (MobilePerformanceSettings.IsOpen || !Application.isMobilePlatform || !base.gameObject.activeInHierarchy || SensitivityLabel == null)
 		{
 			return;
 		}
@@ -313,16 +313,24 @@ public class SettingsScript : MonoBehaviour
 		{
 			return;
 		}
-		float width = Mathf.Clamp(Screen.width * 0.2f, 160f, 280f);
-		Rect sliderRect = new Rect(screenPosition.x - width * 0.5f, Screen.height - screenPosition.y - 14f, width, 28f);
+		Rect safeArea = Screen.safeArea;
+		float width = Mathf.Min(Mathf.Clamp(Screen.width * 0.2f, 160f, 280f), Mathf.Max(120f, safeArea.width - 24f));
+		float x = Mathf.Clamp(screenPosition.x - width * 0.5f, safeArea.xMin + 12f, safeArea.xMax - width - 12f);
+		float y = Mathf.Clamp(Screen.height - screenPosition.y - 14f, Screen.height - safeArea.yMax + 38f, Screen.height - safeArea.yMin - 42f);
+		Rect sliderRect = new Rect(x, y, width, 28f);
 		int previousDepth = GUI.depth;
 		GUI.depth = -100;
-		GUI.Box(sliderRect, string.Empty);
-		GUI.Label(new Rect(sliderRect.x, sliderRect.y - 24f, sliderRect.width, 22f), "CAMERA SENSITIVITY");
+		GUIStyle sensitivityLabel = new GUIStyle(GUI.skin.label);
+		sensitivityLabel.normal.textColor = Color.white;
+		sensitivityLabel.fontStyle = FontStyle.Bold;
+		GUIStyle sensitivityShadow = new GUIStyle(sensitivityLabel);
+		sensitivityShadow.normal.textColor = new Color(0f, 0f, 0f, 0.7f);
+		GUI.Label(new Rect(sliderRect.x + 1f, sliderRect.y - 23f, sliderRect.width, 22f), "CAMERA SENSITIVITY", sensitivityShadow);
+		GUI.Label(new Rect(sliderRect.x, sliderRect.y - 24f, sliderRect.width, 22f), "CAMERA SENSITIVITY", sensitivityLabel);
 		float previousValue = OptionGlobals.Sensitivity;
 		float selectedValue = GUI.HorizontalSlider(new Rect(sliderRect.x + 8f, sliderRect.y + 5f, sliderRect.width - 42f, 18f), previousValue, 1f, 100f);
 		int roundedValue = Mathf.Clamp(Mathf.RoundToInt(selectedValue), 1, 100);
-		GUI.Label(new Rect(sliderRect.xMax - 38f, sliderRect.y, 36f, sliderRect.height), roundedValue.ToString());
+		GUI.Label(new Rect(sliderRect.xMax - 38f, sliderRect.y, 36f, sliderRect.height), roundedValue.ToString(), sensitivityLabel);
 		GUI.depth = previousDepth;
 		if (roundedValue != OptionGlobals.Sensitivity)
 		{
@@ -384,7 +392,10 @@ public class SettingsScript : MonoBehaviour
 	public void ToggleBackground()
 	{
 		OptionGlobals.DrawDistanceLimit = 350;
-		OptionGlobals.DrawDistance = 350;
+		if (!Application.isMobilePlatform || OptionGlobals.DrawDistance <= 0)
+		{
+			OptionGlobals.DrawDistance = 350;
+		}
 		QualityManager.UpdateDrawDistance();
 		Background.SetActive(false);
 	}

@@ -15,6 +15,7 @@ public static class MobilePerformance
 	// Height (in pixels) of the shorter screen side to render at.
 	// 720 is a good balance. Use 540 for weak phones, 1080 for strong ones.
 	public static int TargetShortSide = 720;
+	private const float AndroidTargetDpi = 640f;
 
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 	private static void Apply()
@@ -23,12 +24,13 @@ public static class MobilePerformance
 		{
 			return;
 		}
-		int num = Mathf.Min(Screen.width, Screen.height);
-		if (num > TargetShortSide)
-		{
-			float num2 = (float)TargetShortSide / (float)num;
-			Screen.SetResolution(Mathf.RoundToInt((float)Screen.width * num2), Mathf.RoundToInt((float)Screen.height * num2), true);
-		}
+		int num = Mathf.Min(Screen.currentResolution.width, Screen.currentResolution.height);
+		if (num <= 0) num = Mathf.Min(Screen.width, Screen.height);
+		float renderScale = num > TargetShortSide ? (float)TargetShortSide / num : 1f;
+		float dpi = Screen.dpi > 0f ? Screen.dpi : 160f;
+		// Fixed-DPI scaling keeps the app's display viewport native-sized. Calling
+		// Screen.SetResolution with a smaller fullscreen size letterboxes Android.
+		QualitySettings.resolutionScalingFixedDPIFactor = Mathf.Clamp01(renderScale * dpi / AndroidTargetDpi);
 		QualitySettings.vSyncCount = 0;
 		QualitySettings.antiAliasing = 0;
 		QualitySettings.anisotropicFiltering = AnisotropicFiltering.Disable;

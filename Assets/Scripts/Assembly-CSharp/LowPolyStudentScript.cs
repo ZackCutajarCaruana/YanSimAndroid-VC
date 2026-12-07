@@ -12,8 +12,8 @@ public class LowPolyStudentScript : MonoBehaviour
 	{
 		if ((float)Student.StudentManager.LowDetailThreshold > 0f)
 		{
-			float distanceSqr = Student.Prompt.DistanceSqr;
-			if (distanceSqr > (float)Student.StudentManager.LowDetailThreshold)
+			float distance = Student.DistanceToPlayer;
+			if (distance > (float)Student.StudentManager.LowDetailThreshold)
 			{
 				if (!MyMesh.enabled)
 				{

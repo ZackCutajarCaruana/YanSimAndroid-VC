@@ -85,6 +85,18 @@ public class AspectUtility : MonoBehaviour
 			return;
 		}
 		wantedAspectRatio = _wantedAspectRatio;
+		if (Application.isMobilePlatform)
+		{
+			// The fixed 16:9 viewport below creates letterbox bars on modern tall
+			// phones. A full-screen camera keeps the projection proportional to the
+			// display's native aspect, so extra field of view is shown without stretch.
+			cam.rect = new Rect(0f, 0f, 1f, 1f);
+			if (backgroundCam)
+			{
+				Object.Destroy(backgroundCam.gameObject);
+			}
+			return;
+		}
 		SetCamera();
 	}
 

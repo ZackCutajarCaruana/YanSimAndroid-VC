@@ -4,23 +4,39 @@ using UnityEngine.SceneManagement;
 
 public sealed class MobilePerformanceSettings : MonoBehaviour
 {
-    private bool open, showFps, showMemory, saved;
+    private bool open, showFps, showMemory, showFrameTimes, saved;
+    private int fpsPosition;
+    private float controlsSize, controlsOpacity, controlsInset;
+    public static float ControlsSize => instance != null ? instance.controlsSize : 1f;
+    public static float ControlsInset => instance != null ? instance.controlsInset : 0f;
+    private float fpsSize = 1f;
     private static MobilePerformanceSettings instance;
+    private static readonly FrameTiming[] latestFrameTimings = new FrameTiming[1];
+    private static float cpuFrameMs = -1f, gpuFrameMs = -1f;
     private SettingsScript settingsPage;
     private static bool PhoneSettingsVisible { get { return instance != null && instance.settingsPage != null && instance.settingsPage.gameObject.activeInHierarchy; } }
     public static bool IsOpen { get { return instance != null && instance.open && PhoneSettingsVisible; } }
     public static bool ShowFps { get { return instance == null || instance.showFps; } }
     public static bool ShowMemory { get { return instance != null && instance.showMemory; } }
+    public static bool ShowFrameTimes { get { return instance != null && instance.showFrameTimes; } }
+    public static float CpuFrameMs { get { return cpuFrameMs; } }
+    public static float GpuFrameMs { get { return gpuFrameMs; } }
+    public static int FpsPosition { get { return instance == null ? 0 : instance.fpsPosition; } }
+    public static float FpsSize { get { return instance == null ? 1f : instance.fpsSize; } }
+    public static float FpsHeight { get { return Mathf.Clamp(Screen.height / 50f * FpsSize, 14f, 32f) * 1.8f; } }
     public static long AllocatedMemoryMb { get { return UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576; } }
     public static bool OwnsTouch(Vector2 touch) { if (instance == null || !PhoneSettingsVisible) return false; float s = Mathf.Max(.5f,Screen.height/540f); Vector2 point = new Vector2(touch.x/s,(Screen.height-touch.y)/s); return IsOpen || instance.SettingsRect.Contains(point); }
     private Rect SettingsRect { get { float s=Mathf.Max(.5f,Screen.height/540f); Rect safe=Screen.safeArea; return new Rect((safe.xMin+safe.width*.5f)/s-76,(Screen.height-safe.yMax)/s+8,152,38); } }
     private float scale, distance, volume;
     private int cap, texture, aa, shadows, preset;
+    private int drawDistance;
+    private bool disableBloom, disablePostAliasing;
     private Vector2 scroll;
     private readonly int[] caps = {30,60,90,120,-1};
     private readonly string[] presets = {"Potato","Low","Balanced","High","Ultra","Custom"};
     private readonly string[] limits = {"30","60","90","120","Display"};
     private readonly string[] samples = {"Off","2x","4x","8x"};
+    private float nextTimingSample;
     private int originalWidth, originalHeight;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
@@ -50,6 +66,13 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
         preset = Mathf.Clamp(PlayerPrefs.GetInt("Mobile.Preset",5),0,5);
         showFps = PlayerPrefs.GetInt("Mobile.FPS",1)!=0;
         showMemory = PlayerPrefs.GetInt("Mobile.Memory",0)!=0;
+        showFrameTimes = PlayerPrefs.GetInt("Mobile.FrameTimes",0)!=0;
+        fpsPosition = Mathf.Clamp(PlayerPrefs.GetInt("Mobile.FPSPosition",0),0,3);
+        fpsSize = Mathf.Clamp(PlayerPrefs.GetFloat("Mobile.FPSSize",1f),.75f,1.6f);
+        controlsSize = Mathf.Clamp(PlayerPrefs.GetFloat("Mobile.ControlsSize", 1f), .75f, 1.15f);
+        controlsInset = Mathf.Clamp01(PlayerPrefs.GetFloat("Mobile.ControlsInset", 0f));
+        controlsOpacity = Mathf.Clamp(PlayerPrefs.GetFloat("Mobile.ControlsOpacity", .35f), .15f, .9f);
+        MobileControls.ButtonOpacity = controlsOpacity;
         SceneManager.sceneLoaded += OnSceneLoaded;
         if (saved) { Apply(); ApplyResolution(); }
         StartCoroutine(ApplyAfterStart());
@@ -69,12 +92,24 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
             }
         }
     }
-    private IEnumerator ApplyAfterStart() { yield return null; if (saved) Apply(); }
+    private IEnumerator ApplyAfterStart() { yield return null; if (saved) { Apply(); } }
     private void Update()
     {
         // This panel belongs to the in-game phone Settings page. Close it when
         // that page is dismissed so no touch or gameplay input remains captured.
         if (!PhoneSettingsVisible) open = false;
+        if (showFrameTimes && Time.unscaledTime >= nextTimingSample)
+        {
+            nextTimingSample = Time.unscaledTime + .5f;
+            cpuFrameMs = gpuFrameMs = -1f;
+            FrameTimingManager.CaptureFrameTimings();
+            if (FrameTimingManager.GetLatestTimings(1, latestFrameTimings) > 0)
+            {
+                FrameTiming timing = latestFrameTimings[0];
+                cpuFrameMs = timing.cpuFrameTime > 0 ? (float)timing.cpuFrameTime : -1f;
+                gpuFrameMs = timing.gpuFrameTime > 0 ? (float)timing.gpuFrameTime : -1f;
+            }
+        }
     }
     private void Apply()
     {
@@ -95,15 +130,52 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
         OptionGlobals.DisableShadows = shadows == 0;
         settingsPage.QualityManager.UpdateShadows();
     }
-    private void ApplyResolution() { Screen.SetResolution(Mathf.Max(320,Mathf.RoundToInt(originalWidth*scale)),Mathf.Max(180,Mathf.RoundToInt(originalHeight*scale)),true); }
+    private void ApplyGamePerformancePreset()
+    {
+        if (settingsPage == null || settingsPage.QualityManager == null) return;
+        QualityManagerScript quality = settingsPage.QualityManager;
+        // These are the game's existing distance/animation/particle controls.
+        // They lower work at distance while keeping every student active.
+        OptionGlobals.DrawDistance = drawDistance;
+        OptionGlobals.DisableBloom = disableBloom;
+        OptionGlobals.DisablePostAliasing = disablePostAliasing;
+        if (preset < 5)
+        {
+            OptionGlobals.LowDetailStudents = new int[] { 1, 1, 1, 0, 0 }[preset];
+            OptionGlobals.DisableFarAnimations = new int[] { 1, 2, 4, 8, 0 }[preset];
+            OptionGlobals.ParticleCount = preset < 2 ? 1 : (preset == 2 ? 2 : 3);
+        }
+        quality.UpdateDrawDistance();
+        quality.UpdateFog();
+        quality.UpdateAnims();
+        quality.UpdateLowDetailStudents();
+        quality.UpdateParticles();
+        quality.UpdateBloom();
+        quality.UpdatePostAliasing();
+    }
+    private void ApplyResolution()
+    {
+        // Player Settings uses a 640 DPI FixedDPI base; compensate for the
+        // device density to apply the selected fraction of native resolution.
+        float dpi = Screen.dpi > 0f ? Screen.dpi : 160f;
+        QualitySettings.resolutionScalingFixedDPIFactor = Mathf.Clamp01(scale * dpi / 640f);
+    }
     private void Save()
     {
         saved=true; PlayerPrefs.SetInt("Mobile.SettingsSaved",1);
         Apply();
+        ApplyGamePerformancePreset();
         ApplyResolution();
+        if (settingsPage != null) settingsPage.UpdateText();
+        MobileControls.ButtonOpacity = controlsOpacity;
+        PlayerPrefs.SetFloat("Mobile.ControlsSize", controlsSize);
+        PlayerPrefs.SetFloat("Mobile.ControlsOpacity", controlsOpacity);
+        PlayerPrefs.SetFloat("Mobile.ControlsInset", controlsInset);
         PlayerPrefs.SetFloat("Mobile.Scale",scale); PlayerPrefs.SetFloat("Mobile.Distance",distance); PlayerPrefs.SetFloat("Mobile.Volume",volume);
         PlayerPrefs.SetInt("Mobile.Cap",cap); PlayerPrefs.SetInt("Mobile.Texture",texture); PlayerPrefs.SetInt("Mobile.AA",aa); PlayerPrefs.SetInt("Mobile.Shadows",shadows); PlayerPrefs.SetInt("Mobile.Preset",preset);
-        PlayerPrefs.SetInt("Mobile.FPS",showFps?1:0); PlayerPrefs.SetInt("Mobile.Memory",showMemory?1:0); PlayerPrefs.Save();
+        PlayerPrefs.SetInt("Mobile.FPS",showFps?1:0); PlayerPrefs.SetInt("Mobile.Memory",showMemory?1:0);
+        PlayerPrefs.SetInt("Mobile.FrameTimes",showFrameTimes?1:0);
+        PlayerPrefs.SetInt("Mobile.FPSPosition",fpsPosition); PlayerPrefs.SetFloat("Mobile.FPSSize",fpsSize); PlayerPrefs.Save();
     }
     private void SetPreset(int p)
     {
@@ -112,6 +184,8 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
         texture=new int[]{3,2,1,0,0}[p];
         shadows=p<2?0:p==2?1:2; aa=p<3?0:p-2; cap=p<2?0:1;
         distance=new float[]{15,30,50,80,120}[p];
+        drawDistance = new[] { 40, 60, 90, 130, 180 }[p];
+        disableBloom = disablePostAliasing = p < 3;
     }
     private void OnGUI()
     {
@@ -119,13 +193,25 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
         Matrix4x4 previousMatrix=GUI.matrix;
         GUI.matrix=Matrix4x4.TRS(Vector3.zero,Quaternion.identity,new Vector3(s,s,1));
         if (!PhoneSettingsVisible) { GUI.matrix=previousMatrix; return; }
-        if(GUI.Button(SettingsRect,open?"Close mobile settings":"Mobile performance")) { open=!open; }
+        if(GUI.Button(SettingsRect,open?"Close mobile settings":"Mobile performance")) {
+            open = !open;
+            if (open)
+            {
+                drawDistance = Mathf.Clamp(OptionGlobals.DrawDistance, 10, 350);
+                disableBloom = OptionGlobals.DisableBloom;
+                disablePostAliasing = OptionGlobals.DisablePostAliasing;
+            }
+        }
         if(!open){GUI.matrix=previousMatrix;return;}
         Rect safe=Screen.safeArea;
         float safeX=safe.xMin/s, safeWidth=safe.width/s;
-        float panelWidth=Mathf.Min(500,safeWidth-16);
-        float panelHeight=Mathf.Min(480,safe.height/s-68);
-        GUILayout.BeginArea(new Rect(Mathf.Max(safeX+8,safeX+safeWidth/2-panelWidth/2),(Screen.height-safe.yMax)/s+52,panelWidth,panelHeight),GUI.skin.box);
+        float panelWidth=Mathf.Max(120,Mathf.Min(500,safeWidth-16));
+        float panelHeight=Mathf.Max(120,Mathf.Min(480,safe.height/s-68));
+        Rect panelRect = new Rect(Mathf.Max(safeX+8,safeX+safeWidth/2-panelWidth/2),(Screen.height-safe.yMax)/s+52,panelWidth,panelHeight);
+        GUILayout.BeginArea(panelRect,GUI.skin.box);
+        Rect closeRect = new Rect(panelWidth-112,4,104,34);
+        if (GUI.Button(closeRect,"Apply & close")) { Save(); open=false; }
+        GUILayout.Space(40);
         scroll=GUILayout.BeginScrollView(scroll);
         GUILayout.Label("Mobile performance");
         int p=GUILayout.SelectionGrid(preset,presets,3,GUILayout.Height(64)); if(p!=preset)SetPreset(p);
@@ -136,8 +222,31 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
         GUILayout.Label("Anti-aliasing"); aa=GUILayout.SelectionGrid(aa,samples,4,GUILayout.Height(32));
         GUILayout.Label("Shadows"); shadows=GUILayout.SelectionGrid(shadows,new[]{"Off","Hard","Soft"},3,GUILayout.Height(32));
         GUILayout.Label("Shadow distance: "+Mathf.RoundToInt(distance)); distance=GUILayout.HorizontalSlider(distance,10,150);
+        GUILayout.Label("Render distance: " + drawDistance + " m");
+        drawDistance = Mathf.RoundToInt(GUILayout.HorizontalSlider(drawDistance, 10, 350));
+        disableBloom = !GUILayout.Toggle(!disableBloom, "Bloom");
+        disablePostAliasing = !GUILayout.Toggle(!disablePostAliasing, "Post-process anti-aliasing");
         GUILayout.Label("Master volume: "+Mathf.RoundToInt(volume*100)+"%"); volume=GUILayout.HorizontalSlider(volume,0,1);
         showFps=GUILayout.Toggle(showFps,"Show FPS"); showMemory=GUILayout.Toggle(showMemory,"Show allocated memory");
+        showFrameTimes=GUILayout.Toggle(showFrameTimes,"Show CPU/GPU frame times (when supported)");
+        GUILayout.Label("FPS position");
+        fpsPosition=GUILayout.SelectionGrid(fpsPosition,new[]{"Top left","Top right","Bottom left","Bottom right"},2,GUILayout.Height(52));
+        GUILayout.Label("FPS size: "+Mathf.RoundToInt(fpsSize*100)+"%"); fpsSize=GUILayout.HorizontalSlider(fpsSize,.75f,1.6f);
+        GUILayout.Label("Control size: "+Mathf.RoundToInt(controlsSize*100)+"%");
+        controlsSize=GUILayout.HorizontalSlider(controlsSize,.75f,1.15f);
+        GUILayout.Label("Control opacity: "+Mathf.RoundToInt(controlsOpacity*100)+"%");
+        controlsOpacity=GUILayout.HorizontalSlider(controlsOpacity,.15f,.9f);
+        GUILayout.Label("Controls above bottom edge");
+        controlsInset=GUILayout.HorizontalSlider(controlsInset,0f,1f);
+        if (GUILayout.Button("Reset mobile settings", GUILayout.Height(42)))
+        {
+            SetPreset(5);
+            scale=Mathf.Clamp(720f/Mathf.Max(1,Mathf.Min(originalWidth,originalHeight)),.5f,1f);
+            drawDistance=50; disableBloom=disablePostAliasing=true;
+            distance=25f; volume=1f; cap=1; texture=1; aa=0; shadows=0;
+            controlsSize=1f; controlsInset=0f; controlsOpacity=.35f;
+            showFps=true; showMemory=false; showFrameTimes=false; fpsPosition=0; fpsSize=1f;
+        }
         if(GUILayout.Button("Apply and save",GUILayout.Height(42))) { Save(); open=false; }
         GUILayout.EndScrollView(); GUILayout.EndArea(); GUI.matrix=previousMatrix;
     }

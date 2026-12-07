@@ -253,38 +253,39 @@ public class PromptScript : MonoBehaviour
 							SquareSet = false;
 							Hidden = false;
 							Vector2 vector2 = Vector2.zero;
+							var worldCamera = Yandere.MainCamera;
+							bool inFront = Vector3.Dot(worldCamera.transform.forward, transform.position - worldCamera.transform.position) > 0f;
 							for (ID = 0; ID < 4; ID++)
 							{
 								if (ButtonActive[ID])
 								{
-									float num = Vector3.Angle(Yandere.MainCamera.transform.forward, Yandere.MainCamera.transform.position - base.transform.position);
-									if (num > 90f)
+									if (inFront)
 									{
 										if (Local)
 										{
-											Vector2 vector3 = Camera.main.WorldToScreenPoint(base.transform.position + base.transform.right * OffsetX[ID] + base.transform.up * OffsetY[ID] + base.transform.forward * OffsetZ[ID]);
+											Vector2 vector3 = worldCamera.WorldToScreenPoint(base.transform.position + base.transform.right * OffsetX[ID] + base.transform.up * OffsetY[ID] + base.transform.forward * OffsetZ[ID]);
 											Button[ID].transform.position = UICamera.ScreenToWorldPoint(new Vector3(vector3.x, vector3.y, 1f));
-											Circle[ID].transform.position = UICamera.ScreenToWorldPoint(new Vector3(vector3.x, vector3.y, 1f));
+											Circle[ID].transform.position = Button[ID].transform.position;
 											if (!SquareSet)
 											{
-												Square.transform.position = UICamera.ScreenToWorldPoint(new Vector3(vector3.x, vector3.y, 1f));
+												Square.transform.position = Button[ID].transform.position;
 												SquareSet = true;
 											}
-											Vector2 vector4 = Camera.main.WorldToScreenPoint(base.transform.position + base.transform.right * OffsetX[ID] + base.transform.up * OffsetY[ID] + base.transform.forward * OffsetZ[ID]);
+											Vector2 vector4 = vector3;
 											Label[ID].transform.position = UICamera.ScreenToWorldPoint(new Vector3(vector4.x + OffsetX[ID], vector4.y, 1f));
 											RelativePosition = vector3.x;
 										}
 										else
 										{
-											vector2 = Camera.main.WorldToScreenPoint(base.transform.position + new Vector3(OffsetX[ID], OffsetY[ID], OffsetZ[ID]));
+											vector2 = worldCamera.WorldToScreenPoint(base.transform.position + new Vector3(OffsetX[ID], OffsetY[ID], OffsetZ[ID]));
 											Button[ID].transform.position = UICamera.ScreenToWorldPoint(new Vector3(vector2.x, vector2.y, 1f));
-											Circle[ID].transform.position = UICamera.ScreenToWorldPoint(new Vector3(vector2.x, vector2.y, 1f));
+											Circle[ID].transform.position = Button[ID].transform.position;
 											if (!SquareSet)
 											{
-												Square.transform.position = UICamera.ScreenToWorldPoint(new Vector3(vector2.x, vector2.y, 1f));
+												Square.transform.position = Button[ID].transform.position;
 												SquareSet = true;
 											}
-											Vector2 vector5 = Camera.main.WorldToScreenPoint(base.transform.position + new Vector3(OffsetX[ID], OffsetY[ID], OffsetZ[ID]));
+											Vector2 vector5 = vector2;
 											Label[ID].transform.position = UICamera.ScreenToWorldPoint(new Vector3(vector5.x + OffsetX[ID], vector5.y, 1f));
 											RelativePosition = vector2.x;
 										}
