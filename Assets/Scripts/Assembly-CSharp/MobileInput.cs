@@ -355,7 +355,7 @@ public class MobileControls : MonoBehaviour
 			if (player == null) return false;
 			var police = player.Police;
 			return (phone != null && phone.MissionMode != null && phone.MissionMode.Phase == 4) ||
-				player.Talking || player.Noticed || player.InClass || player.Lost ||
+				!player.isActiveAndEnabled || player.Talking || player.Noticed || player.InClass || player.Lost ||
 				(police != null && (police.ShowResults || police.FadeOut ||
 					(police.EndOfDay != null && police.EndOfDay.isActiveAndEnabled) ||
 					(police.Heartbroken != null && police.Heartbroken.isActiveAndEnabled))) ||
