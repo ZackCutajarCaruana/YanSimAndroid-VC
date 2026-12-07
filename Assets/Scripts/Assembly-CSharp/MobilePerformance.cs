@@ -62,7 +62,7 @@ public static class MobilePerformance
 			OptionGlobals.DisableBloom = true;
 			OptionGlobals.DisablePostAliasing = true;
 			OptionGlobals.DisableOutlines = true;
-			OptionGlobals.LowDetailStudents = 1;
+			OptionGlobals.LowDetailStudents = 0; // Keep original student meshes; exported proxies are visually unverified.
 			OptionGlobals.DrawDistance = 50;
 			OptionGlobals.DisableFarAnimations = 1;
 			OptionGlobals.RimLight = false;
