@@ -65,7 +65,7 @@ public class SaveLoadMenuScript : MonoBehaviour
 
 	public void Update()
 	{
-		if (!ConfirmWindow.activeInHierarchy)
+		if (!GrabScreenshot && !ConfirmWindow.activeInHierarchy)
 		{
 			if (InputManager.TappedUp)
 			{
@@ -175,7 +175,10 @@ public class SaveLoadMenuScript : MonoBehaviour
 					try
 					{
 						Directory.CreateDirectory(folder);
-						ScreenCapture.CaptureScreenshot(Path.Combine(folder, "Thumbnail.png"));
+						// Unity appends screenshot names to persistentDataPath on mobile.
+						string captureFolder = Application.isMobilePlatform
+							? SaveLoadScript.RelativeSlotDirectory(Profile, Selected) : folder;
+						ScreenCapture.CaptureScreenshot(Path.Combine(captureFolder, "Thumbnail.png"));
 					}
 					catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
 					{

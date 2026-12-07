@@ -546,7 +546,7 @@ public class MissionModeMenuScript : MonoBehaviour
 					return;
 				}
 				NowLoading.SetActive(true);
-				SceneManager.LoadScene("SchoolScene");
+				SceneManager.LoadScene("LoadingScene");
 			}
 		}
 		else if (Phase == 5)

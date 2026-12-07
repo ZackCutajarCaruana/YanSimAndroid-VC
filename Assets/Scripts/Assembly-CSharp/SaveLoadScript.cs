@@ -16,7 +16,12 @@ public class SaveLoadScript : MonoBehaviour
 	internal static string SlotDirectory(int profile, int slot)
 	{
 		string root = Application.isMobilePlatform ? Application.persistentDataPath : Application.streamingAssetsPath;
-		return Path.Combine(root, "SaveData", "Profile_" + profile, "Slot_" + slot);
+		return Path.Combine(root, RelativeSlotDirectory(profile, slot));
+	}
+
+	internal static string RelativeSlotDirectory(int profile, int slot)
+	{
+		return Path.Combine("SaveData", "Profile_" + profile, "Slot_" + slot);
 	}
 
 	private void DetermineFilePath()
