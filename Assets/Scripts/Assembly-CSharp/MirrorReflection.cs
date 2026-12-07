@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 [ExecuteInEditMode]
@@ -19,10 +20,13 @@ public class MirrorReflection : MonoBehaviour
 	private int m_OldReflectionTextureSize;
 
 	private static bool s_InsideRendering;
+	private Renderer mirrorRenderer;
+	private readonly List<Material> mirrorMaterials = new List<Material>(4);
 
 	public void OnWillRenderObject()
 	{
-		Renderer component = GetComponent<Renderer>();
+		if (mirrorRenderer == null) mirrorRenderer = GetComponent<Renderer>();
+		Renderer component = mirrorRenderer;
 		if (!base.enabled || !component || !component.sharedMaterial || !component.enabled)
 		{
 			return;
@@ -32,50 +36,54 @@ public class MirrorReflection : MonoBehaviour
 		{
 			return;
 		}
-		s_InsideRendering = true;
-		Camera reflectionCamera;
-		CreateMirrorObjects(current, out reflectionCamera);
-		Vector3 position = base.transform.position;
-		Vector3 up = base.transform.up;
 		int pixelLightCount = QualitySettings.pixelLightCount;
-		if (m_DisablePixelLights)
+		bool invertCulling = GL.invertCulling;
+		s_InsideRendering = true;
+		try
 		{
-			QualitySettings.pixelLightCount = 0;
-		}
-		UpdateCameraModes(current, reflectionCamera);
-		float w = 0f - Vector3.Dot(up, position) - m_ClipPlaneOffset;
-		Vector4 plane = new Vector4(up.x, up.y, up.z, w);
-		Matrix4x4 reflectionMat = Matrix4x4.zero;
-		CalculateReflectionMatrix(ref reflectionMat, plane);
-		Vector3 position2 = current.transform.position;
-		Vector3 position3 = reflectionMat.MultiplyPoint(position2);
-		reflectionCamera.worldToCameraMatrix = current.worldToCameraMatrix * reflectionMat;
-		Vector4 clipPlane = CameraSpacePlane(reflectionCamera, position, up, 1f);
-		Matrix4x4 projectionMatrix = current.CalculateObliqueMatrix(clipPlane);
-		reflectionCamera.projectionMatrix = projectionMatrix;
-		reflectionCamera.cullingMask = -17 & m_ReflectLayers.value;
-		reflectionCamera.targetTexture = m_ReflectionTexture;
-		GL.invertCulling = true;
-		reflectionCamera.transform.position = position3;
-		Vector3 eulerAngles = current.transform.eulerAngles;
-		reflectionCamera.transform.eulerAngles = new Vector3(0f, eulerAngles.y, eulerAngles.z);
-		reflectionCamera.Render();
-		reflectionCamera.transform.position = position2;
-		GL.invertCulling = false;
-		Material[] sharedMaterials = component.sharedMaterials;
-		Material[] array = sharedMaterials;
-		foreach (Material material in array)
-		{
-			if (material.HasProperty("_ReflectionTex"))
+			Camera reflectionCamera;
+			CreateMirrorObjects(current, out reflectionCamera);
+			Vector3 position = base.transform.position;
+			Vector3 up = base.transform.up;
+			if (m_DisablePixelLights)
 			{
-				material.SetTexture("_ReflectionTex", m_ReflectionTexture);
+				QualitySettings.pixelLightCount = 0;
+			}
+			UpdateCameraModes(current, reflectionCamera);
+			float w = 0f - Vector3.Dot(up, position) - m_ClipPlaneOffset;
+			Vector4 plane = new Vector4(up.x, up.y, up.z, w);
+			Matrix4x4 reflectionMat = Matrix4x4.zero;
+			CalculateReflectionMatrix(ref reflectionMat, plane);
+			Vector3 position2 = current.transform.position;
+			Vector3 position3 = reflectionMat.MultiplyPoint(position2);
+			reflectionCamera.worldToCameraMatrix = current.worldToCameraMatrix * reflectionMat;
+			Vector4 clipPlane = CameraSpacePlane(reflectionCamera, position, up, 1f);
+			Matrix4x4 projectionMatrix = current.CalculateObliqueMatrix(clipPlane);
+			reflectionCamera.projectionMatrix = projectionMatrix;
+			reflectionCamera.cullingMask = -17 & m_ReflectLayers.value;
+			reflectionCamera.targetTexture = m_ReflectionTexture;
+			GL.invertCulling = !invertCulling;
+			reflectionCamera.transform.position = position3;
+			Vector3 eulerAngles = current.transform.eulerAngles;
+			reflectionCamera.transform.eulerAngles = new Vector3(0f, eulerAngles.y, eulerAngles.z);
+			reflectionCamera.Render();
+			reflectionCamera.transform.position = position2;
+			component.GetSharedMaterials(mirrorMaterials);
+			foreach (Material material in mirrorMaterials)
+			{
+				if (material != null && material.HasProperty("_ReflectionTex"))
+				{
+					material.SetTexture("_ReflectionTex", m_ReflectionTexture);
+				}
 			}
 		}
-		if (m_DisablePixelLights)
+		finally
 		{
-			QualitySettings.pixelLightCount = pixelLightCount;
+			mirrorMaterials.Clear();
+			GL.invertCulling = invertCulling;
+			if (m_DisablePixelLights) QualitySettings.pixelLightCount = pixelLightCount;
+			s_InsideRendering = false;
 		}
-		s_InsideRendering = false;
 	}
 
 	private void OnDisable()

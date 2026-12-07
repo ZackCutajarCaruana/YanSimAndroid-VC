@@ -75,11 +75,12 @@ class DebugOverlayReleaseGateTests(unittest.TestCase):
     def test_gate_hides_release_roots_after_other_normal_updates(self):
         source = GATE.read_text(encoding="utf-8")
         self.assertIn("[DefaultExecutionOrder(32000)]", source)
-        self.assertIn("Application.isEditor || Debug.isDebugBuild", source)
-        self.assertIn("SetDebugPanelsActive(Application.isEditor || Debug.isDebugBuild)", source)
+        self.assertIn("Application.isEditor || (Debug.isDebugBuild && !Application.isMobilePlatform)", source)
+        self.assertIn("SetDebugPanelsActive(ShouldShowDebugPanels())", source)
+        self.assertIn("private static bool ShouldShowDebugPanels()", source)
         self.assertIn("private void OnEnable()", source)
         self.assertIn("private void LateUpdate()", source)
-        self.assertGreaterEqual(source.count("!Application.isEditor && !Debug.isDebugBuild"), 2)
+        self.assertGreaterEqual(source.count("if (!ShouldShowDebugPanels())"), 2)
         self.assertIn("debugPanels[i].SetActive(active)", source)
         self.assertIn("debugPanels[i].activeSelf != active", source)
 
@@ -88,8 +89,10 @@ class DebugOverlayReleaseGateTests(unittest.TestCase):
         student_json = (ROOT / "Assets/Scripts/Assembly-CSharp/StudentJson.cs").read_text(encoding="utf-8")
         self.assertIn('fpsText.text = "D_FPS:', fps)
         self.assertNotIn("SetActive(", fps)
-        self.assertIn('GameObject.Find("loggerr")', student_json)
-        self.assertIn("sector22Text.text =", student_json)
+        # The current StreamingAssets JSON implementation no longer owns the
+        # legacy scene debug label. It must not change scene visibility either.
+        self.assertNotIn('GameObject.Find("loggerr")', student_json)
+        self.assertNotIn("sector22Text.text =", student_json)
         self.assertNotIn("SetActive(", student_json)
 
     def test_no_other_gameplay_script_targets_debug_root_names(self):

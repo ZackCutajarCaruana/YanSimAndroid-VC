@@ -1,5 +1,6 @@
 using UnityEngine;
 
+[DefaultExecutionOrder(-400)]
 public class InputManagerScript : MonoBehaviour
 {
 	public bool TappedUp;
@@ -28,19 +29,25 @@ public class InputManagerScript : MonoBehaviour
 
 	private void Update()
 	{
+		float dpadY = Input.GetAxis("DpadY");
+		float dpadX = Input.GetAxis("DpadX");
+		float vertical = Input.GetAxis("Vertical");
+		float horizontal = Input.GetAxis("Horizontal");
 		TappedUp = false;
 		TappedDown = false;
 		TappedRight = false;
 		TappedLeft = false;
-		if (Input.GetAxis("DpadY") > 0.5f)
+		if (dpadY > 0.5f)
 		{
 			TappedUp = !DPadUp;
 			DPadUp = true;
+			DPadDown = false;
 		}
-		else if (Input.GetAxis("DpadY") < -0.5f)
+		else if (dpadY < -0.5f)
 		{
 			TappedDown = !DPadDown;
 			DPadDown = true;
+			DPadUp = false;
 		}
 		else
 		{
@@ -49,15 +56,17 @@ public class InputManagerScript : MonoBehaviour
 		}
 		if (!Input.GetKey(KeyCode.W) && !Input.GetKey(KeyCode.S))
 		{
-			if (Input.GetAxis("Vertical") > 0.5f)
+			if (vertical > 0.5f)
 			{
-				TappedUp = !StickUp;
-				StickUp = !TappedDown;
+				TappedUp |= !StickUp;
+				StickUp = true;
+				StickDown = false;
 			}
-			else if (Input.GetAxis("Vertical") < -0.5f)
+			else if (vertical < -0.5f)
 			{
-				TappedDown = !StickDown;
-				StickDown = !TappedUp;
+				TappedDown |= !StickDown;
+				StickDown = true;
+				StickUp = false;
 			}
 			else
 			{
@@ -65,15 +74,17 @@ public class InputManagerScript : MonoBehaviour
 				StickDown = false;
 			}
 		}
-		if (Input.GetAxis("DpadX") > 0.5f)
+		if (dpadX > 0.5f)
 		{
 			TappedRight = !DPadRight;
 			DPadRight = true;
+			DPadLeft = false;
 		}
-		else if (Input.GetAxis("DpadX") < -0.5f)
+		else if (dpadX < -0.5f)
 		{
 			TappedLeft = !DPadLeft;
 			DPadLeft = true;
+			DPadRight = false;
 		}
 		else
 		{
@@ -82,12 +93,12 @@ public class InputManagerScript : MonoBehaviour
 		}
 		if (!Input.GetKey(KeyCode.A) && !Input.GetKey(KeyCode.D))
 		{
-			if (Input.GetAxis("Horizontal") > 0.5f)
+			if (horizontal > 0.5f)
 			{
 				TappedRight = !StickRight;
 				StickRight = true;
 			}
-			else if (Input.GetAxis("Horizontal") < -0.5f)
+			else if (horizontal < -0.5f)
 			{
 				TappedLeft = !StickLeft;
 				StickLeft = true;
@@ -98,12 +109,12 @@ public class InputManagerScript : MonoBehaviour
 				StickLeft = false;
 			}
 		}
-		if (Input.GetAxis("Horizontal") < 0.5f && Input.GetAxis("Horizontal") > -0.5f && Input.GetAxis("DpadX") < 0.5f && Input.GetAxis("DpadX") > -0.5f)
+		if (horizontal < 0.5f && horizontal > -0.5f && dpadX < 0.5f && dpadX > -0.5f)
 		{
 			TappedRight = false;
 			TappedLeft = false;
 		}
-		if (Input.GetAxis("Vertical") < 0.5f && Input.GetAxis("Vertical") > -0.5f && Input.GetAxis("DpadY") < 0.5f && Input.GetAxis("DpadY") > -0.5f)
+		if (vertical < 0.5f && vertical > -0.5f && dpadY < 0.5f && dpadY > -0.5f)
 		{
 			TappedUp = false;
 			TappedDown = false;

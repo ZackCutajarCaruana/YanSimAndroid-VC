@@ -230,6 +230,12 @@ public class MissionModeScript : MonoBehaviour
 
 	private void Start()
 	{
+		// The scene leaves this font reference empty on Android. Unity 2022+
+		// requires LegacyRuntime.ttf instead of the removed Arial.ttf builtin.
+		if (MissionModeGlobals.MissionMode && Arial == null)
+		{
+			Arial = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+		}
 		if (!SchoolGlobals.HighSecurity)
 		{
 			SecurityCameraGroup.SetActive(false);
@@ -271,6 +277,11 @@ public class MissionModeScript : MonoBehaviour
 		}
 		if (MissionModeGlobals.MissionMode)
 		{
+			// These two labels live under an initially inactive game-over panel and
+			// are not covered by ChangeAllText(). Their serialized font references
+			// are empty, so they remain invisible unless the mission UI assigns one.
+			GameOverHeader.trueTypeFont = Arial;
+			GameOverReason.trueTypeFont = Arial;
 			Headmaster.SetActive(false);
 			Yandere.HeartRate.MediumColour = new Color(1f, 0.5f, 0.5f, 1f);
 			Yandere.HeartRate.NormalColour = new Color(1f, 1f, 1f, 1f);
@@ -941,7 +952,7 @@ public class MissionModeScript : MonoBehaviour
 			{
 				return;
 			}
-			Timer += 1f / 60f;
+			Timer += Time.unscaledDeltaTime;
 			if (Timer > 1f)
 			{
 				if (!FadeOut)
@@ -971,8 +982,8 @@ public class MissionModeScript : MonoBehaviour
 				}
 				else
 				{
-					Darkness.color = new Color(Darkness.color.r, Darkness.color.g, Darkness.color.b, Mathf.MoveTowards(Darkness.color.a, 1f, 1f / 60f));
-					Jukebox.Dip = Mathf.MoveTowards(Jukebox.Dip, 0f, 1f / 60f);
+					Darkness.color = new Color(Darkness.color.r, Darkness.color.g, Darkness.color.b, Mathf.MoveTowards(Darkness.color.a, 1f, Time.unscaledDeltaTime));
+					Jukebox.Dip = Mathf.MoveTowards(Jukebox.Dip, 0f, Time.unscaledDeltaTime);
 					if (Darkness.color.a > 127f / 128f)
 					{
 						if (Destination == 1)

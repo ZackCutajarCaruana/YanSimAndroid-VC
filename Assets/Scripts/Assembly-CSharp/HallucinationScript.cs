@@ -28,76 +28,79 @@ public class HallucinationScript : MonoBehaviour
 
 	public string[] WeaponName;
 
+	private SkinnedMeshRenderer[] silhouettes;
+	private Material fadeMaterial;
+	private string actorClip;
+	private string rivalClip;
+
 	private void Start()
 	{
-		YandereHairRenderer.material = Black;
-		RivalHairRenderer.material = Black;
-		YandereRenderer.materials[0] = Black;
-		YandereRenderer.materials[1] = Black;
-		YandereRenderer.materials[2] = Black;
-		RivalRenderer.materials[0] = Black;
-		RivalRenderer.materials[1] = Black;
-		RivalRenderer.materials[2] = Black;
-		MakeTransparent();
+		silhouettes = new[] { YandereHairRenderer, YandereRenderer, RivalHairRenderer, RivalRenderer };
+		fadeMaterial = new Material(Black);
+		foreach (var mesh in silhouettes)
+		{
+			var slots = mesh.sharedMaterials;
+			for (int i = 0; i < slots.Length; ++i) slots[i] = fadeMaterial;
+			mesh.sharedMaterials = slots;
+		}
+		EndEffect();
 	}
 
 	private void Update()
 	{
-		if (Yandere.Sanity < 33.33333f)
+		if (Yandere.Sanity >= 33.33333f || Yandere.Aiming)
 		{
-			if (!Yandere.Aiming)
-			{
-				Timer += Time.deltaTime;
-			}
-			if (Timer > 6f)
-			{
-				Weapon = Random.Range(1, 6);
-				base.transform.position = Yandere.transform.position + Yandere.transform.forward;
-				base.transform.eulerAngles = Yandere.transform.eulerAngles;
-				YandereAnimation["f02_" + WeaponName[Weapon] + "LowSanityA_00"].time = 0f;
-				RivalAnimation["f02_" + WeaponName[Weapon] + "LowSanityB_00"].time = 0f;
-				YandereAnimation.Play("f02_" + WeaponName[Weapon] + "LowSanityA_00");
-				RivalAnimation.Play("f02_" + WeaponName[Weapon] + "LowSanityB_00");
-				Hallucinate = true;
-				Timer = 0f;
-			}
+			if (Hallucinate) EndEffect();
+			Timer = 0f;
+			return;
 		}
-		if (Hallucinate)
+
+		Timer += Time.deltaTime;
+		if (!Hallucinate && Timer > 6f)
 		{
-			if (YandereAnimation["f02_" + WeaponName[Weapon] + "LowSanityA_00"].time < 3f)
-			{
-				Alpha = Mathf.MoveTowards(Alpha, 1f, Time.deltaTime * 0.33333f);
-			}
-			else
-			{
-				Alpha = Mathf.MoveTowards(Alpha, 0f, Time.deltaTime * 0.33333f);
-			}
-			YandereHairRenderer.material.color = new Color(0f, 0f, 0f, Alpha);
-			RivalHairRenderer.material.color = new Color(0f, 0f, 0f, Alpha);
-			YandereRenderer.materials[0].color = new Color(0f, 0f, 0f, Alpha);
-			YandereRenderer.materials[1].color = new Color(0f, 0f, 0f, Alpha);
-			YandereRenderer.materials[2].color = new Color(0f, 0f, 0f, Alpha);
-			RivalRenderer.materials[0].color = new Color(0f, 0f, 0f, Alpha);
-			RivalRenderer.materials[1].color = new Color(0f, 0f, 0f, Alpha);
-			RivalRenderer.materials[2].color = new Color(0f, 0f, 0f, Alpha);
-			if (YandereAnimation["f02_" + WeaponName[Weapon] + "LowSanityA_00"].time == YandereAnimation["f02_" + WeaponName[Weapon] + "LowSanityA_00"].length || Yandere.Aiming)
-			{
-				MakeTransparent();
-				Hallucinate = false;
-			}
+			Weapon = Random.Range(1, 6);
+			string prefix = "f02_" + WeaponName[Weapon] + "LowSanity";
+			actorClip = prefix + "A_00";
+			rivalClip = prefix + "B_00";
+			Timer = 0f;
+			if (YandereAnimation[actorClip] == null || RivalAnimation[rivalClip] == null) return;
+			transform.SetPositionAndRotation(Yandere.transform.position + Yandere.transform.forward, Yandere.transform.rotation);
+			foreach (var mesh in silhouettes) mesh.enabled = true;
+			YandereAnimation.Rewind(actorClip);
+			RivalAnimation.Rewind(rivalClip);
+			YandereAnimation.Play(actorClip);
+			RivalAnimation.Play(rivalClip);
+			Hallucinate = true;
 		}
+		if (!Hallucinate) return;
+		float elapsed = YandereAnimation[actorClip].time;
+		if (!YandereAnimation.IsPlaying(actorClip) || elapsed >= YandereAnimation[actorClip].length || Timer >= 6f)
+		{
+			EndEffect();
+			return;
+		}
+		Alpha = Mathf.MoveTowards(Alpha, elapsed < 3f ? 1f : 0f, Time.deltaTime / 3f);
+		fadeMaterial.color = new Color(0f, 0f, 0f, Alpha);
 	}
 
-	private void MakeTransparent()
+	private void EndEffect()
 	{
+		Hallucinate = false;
 		Alpha = 0f;
-		YandereHairRenderer.material.color = new Color(0f, 0f, 0f, Alpha);
-		RivalHairRenderer.material.color = new Color(0f, 0f, 0f, Alpha);
-		YandereRenderer.materials[0].color = new Color(0f, 0f, 0f, Alpha);
-		YandereRenderer.materials[1].color = new Color(0f, 0f, 0f, Alpha);
-		YandereRenderer.materials[2].color = new Color(0f, 0f, 0f, Alpha);
-		RivalRenderer.materials[0].color = new Color(0f, 0f, 0f, Alpha);
-		RivalRenderer.materials[1].color = new Color(0f, 0f, 0f, Alpha);
-		RivalRenderer.materials[2].color = new Color(0f, 0f, 0f, Alpha);
+		fadeMaterial.color = Color.clear;
+		YandereAnimation.Stop();
+		RivalAnimation.Stop();
+		foreach (var mesh in silhouettes) mesh.enabled = false;
+	}
+
+	private void OnDisable()
+	{
+		if (fadeMaterial != null) EndEffect();
+		Timer = 0f;
+	}
+
+	private void OnDestroy()
+	{
+		if (fadeMaterial != null) Destroy(fadeMaterial);
 	}
 }

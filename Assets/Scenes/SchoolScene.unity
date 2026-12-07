@@ -3619517,8 +3619517,8 @@ MonoBehaviour:
   mAlignment: 0
   mEncoding: 1
   mMaxLineCount: 0
-  mEffectStyle: 3
-  mEffectColor: {r: 1, g: 0, b: 1, a: 1}
+  mEffectStyle: 1
+  mEffectColor: {r: 0, g: 0, b: 0, a: 0.65}
   mSymbols: 1
   mEffectDistance: {x: 2, y: 2}
   mOverflow: 0
@@ -3664395,8 +3664395,8 @@ MonoBehaviour:
   mAlignment: 0
   mEncoding: 1
   mMaxLineCount: 0
-  mEffectStyle: 2
-  mEffectColor: {r: 0, g: 0, b: 0, a: 1}
+  mEffectStyle: 1
+  mEffectColor: {r: 0, g: 0, b: 0, a: 0.65}
   mSymbols: 1
   mEffectDistance: {x: 2, y: 2}
   mOverflow: 0
@@ -3673588,7 +3673588,7 @@ MonoBehaviour:
   GameOverSound: {fileID: 8300000, guid: 3975cb5f1d9cb794c9ab40564d563f7b, type: 3}
   ColorCorrections: []
   Watermark: {fileID: 143141}
-  Arial: {fileID: 0}
+  Arial: {fileID: 12800000, guid: 099fa86bab436aa44846572b07d41448, type: 3}
   Frame: 0
 --- !u!114 &143048
 MonoBehaviour:
@@ -3681371,10 +3681371,10 @@ MonoBehaviour:
   mAlignment: 0
   mEncoding: 1
   mMaxLineCount: 0
-  mEffectStyle: 3
-  mEffectColor: {r: 1, g: 0, b: 1, a: 1}
+  mEffectStyle: 1
+  mEffectColor: {r: 0, g: 0, b: 0, a: 0.65}
   mSymbols: 1
-  mEffectDistance: {x: 1, y: 1}
+  mEffectDistance: {x: 2, y: 2}
   mOverflow: 0
   mApplyGradient: 0
   mGradientTop: {r: 1, g: 1, b: 1, a: 1}
@@ -3703152,8 +3703152,8 @@ MonoBehaviour:
   mAlignment: 0
   mEncoding: 1
   mMaxLineCount: 0
-  mEffectStyle: 2
-  mEffectColor: {r: 0, g: 0, b: 0, a: 1}
+  mEffectStyle: 1
+  mEffectColor: {r: 0, g: 0, b: 0, a: 0.65}
   mSymbols: 1
   mEffectDistance: {x: 2, y: 2}
   mOverflow: 0
@@ -3763205,8 +3763205,8 @@ MonoBehaviour:
   mAlignment: 0
   mEncoding: 1
   mMaxLineCount: 0
-  mEffectStyle: 2
-  mEffectColor: {r: 0, g: 0, b: 0, a: 1}
+  mEffectStyle: 1
+  mEffectColor: {r: 0, g: 0, b: 0, a: 0.65}
   mSymbols: 1
   mEffectDistance: {x: 2, y: 2}
   mOverflow: 0
@@ -3766416,7 +3766416,7 @@ MonoBehaviour:
     relative: 1
     absolute: 0
   updateAnchors: 1
-  mColor: {r: 0, g: 0, b: 0, a: 0.1254902}
+  mColor: {r: 0, g: 0, b: 0, a: 0.16}
   mPivot: 4
   mWidth: 715
   mHeight: 510
@@ -3766435,10 +3766435,10 @@ MonoBehaviour:
   mAlignment: 0
   mEncoding: 1
   mMaxLineCount: 0
-  mEffectStyle: 3
+  mEffectStyle: 0
   mEffectColor: {r: 0, g: 0, b: 0, a: 1}
   mSymbols: 1
-  mEffectDistance: {x: 5, y: 5}
+  mEffectDistance: {x: 0, y: 0}
   mOverflow: 0
   mApplyGradient: 0
   mGradientTop: {r: 1, g: 1, b: 1, a: 1}

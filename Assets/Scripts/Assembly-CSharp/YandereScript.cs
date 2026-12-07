@@ -3819,7 +3819,7 @@ public class YandereScript : MonoBehaviour
 			ColorCorrection.redChannel.SmoothTangents(1, 0f);
 			ColorCorrection.greenChannel.SmoothTangents(1, 0f);
 			ColorCorrection.blueChannel.SmoothTangents(1, 0f);
-			ColorCorrection.UpdateTextures();
+
 			if (!Attacking)
 			{
 			}
@@ -3846,7 +3846,7 @@ public class YandereScript : MonoBehaviour
 			ColorCorrection.redChannel.SmoothTangents(1, 0f);
 			ColorCorrection.greenChannel.SmoothTangents(1, 0f);
 			ColorCorrection.blueChannel.SmoothTangents(1, 0f);
-			ColorCorrection.UpdateTextures();
+
 			SelectGrayscale.desaturation = Mathf.Lerp(SelectGrayscale.desaturation, GreyTarget, Time.deltaTime * 10f);
 			CharacterAnimation["f02_shy_00"].weight = 1f - SenpaiTint;
 			for (int i = 1; i < 6; i++)
@@ -3879,7 +3879,7 @@ public class YandereScript : MonoBehaviour
 			YandereColorCorrection.redChannel.SmoothTangents(1, 0f);
 			YandereColorCorrection.greenChannel.SmoothTangents(1, 0f);
 			YandereColorCorrection.blueChannel.SmoothTangents(1, 0f);
-			YandereColorCorrection.UpdateTextures();
+
 			Vignette.intensity = Mathf.Lerp(Vignette.intensity, YandereTint * 5f, Time.deltaTime * 10f);
 			Vignette.blur = Mathf.Lerp(Vignette.blur, YandereTint, Time.deltaTime * 10f);
 			Vignette.chromaticAberration = Mathf.Lerp(Vignette.chromaticAberration, YandereTint * 5f, Time.deltaTime * 10f);
@@ -3911,7 +3911,7 @@ public class YandereScript : MonoBehaviour
 				YandereColorCorrection.redChannel.SmoothTangents(1, 0f);
 				YandereColorCorrection.greenChannel.SmoothTangents(1, 0f);
 				YandereColorCorrection.blueChannel.SmoothTangents(1, 0f);
-				YandereColorCorrection.UpdateTextures();
+
 				Vignette.intensity = Mathf.Lerp(Vignette.intensity, 0f, Time.deltaTime * 10f);
 				Vignette.blur = Mathf.Lerp(Vignette.blur, 0f, Time.deltaTime * 10f);
 				Vignette.chromaticAberration = Mathf.Lerp(Vignette.chromaticAberration, 0f, Time.deltaTime * 10f);
@@ -5377,7 +5377,7 @@ public class YandereScript : MonoBehaviour
 		ColorCorrection.redChannel.SmoothTangents(1, 0f);
 		ColorCorrection.greenChannel.SmoothTangents(1, 0f);
 		ColorCorrection.blueChannel.SmoothTangents(1, 0f);
-		ColorCorrection.UpdateTextures();
+
 		ColorCorrection.enabled = false;
 		for (int i = 1; i < 6; i++)
 		{
@@ -5404,7 +5404,7 @@ public class YandereScript : MonoBehaviour
 		YandereColorCorrection.redChannel.SmoothTangents(1, 0f);
 		YandereColorCorrection.greenChannel.SmoothTangents(1, 0f);
 		YandereColorCorrection.blueChannel.SmoothTangents(1, 0f);
-		YandereColorCorrection.UpdateTextures();
+
 		YandereColorCorrection.enabled = false;
 		Time.timeScale = 1f;
 		YandereFade = 100f;

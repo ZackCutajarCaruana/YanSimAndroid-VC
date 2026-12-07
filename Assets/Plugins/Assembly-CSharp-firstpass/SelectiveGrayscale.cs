@@ -18,6 +18,12 @@ public class SelectiveGrayscale : MonoBehaviour
 
 	private void OnRenderImage(RenderTexture source, RenderTexture destination)
 	{
+		if (mat == null || mat.shader == null || !mat.shader.isSupported ||
+			mat.shader.name == "Hidden/InternalErrorShader")
+		{
+			Graphics.Blit(source, destination);
+			return;
+		}
 		mat.SetColor("_FilterColor", filterColor);
 		mat.SetFloat("_Desaturation", desaturation);
 		mat.SetFloat("_Sensitivity", sensitivity);

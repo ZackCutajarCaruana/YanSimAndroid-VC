@@ -448,6 +448,10 @@ public class PoliceScript : MonoBehaviour
 				{
 					EndOfDay.Start();
 				}
+				// EndOfDay fades its own sprite. Leaving this one opaque covers
+				// the new camera and results after the police script stops.
+				Darkness.color = new Color(Darkness.color.r, Darkness.color.g, Darkness.color.b, 0f);
+				Darkness.enabled = false;
 				for (int k = 0; k < 5; k++)
 				{
 					ResultsLabels[k].text = string.Empty;

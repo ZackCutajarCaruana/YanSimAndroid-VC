@@ -18,7 +18,9 @@ public class SceneLoader : MonoBehaviour
 
 	private void Start()
 	{
-		Shader.WarmupAllShaders();
+		// Android loads shader variants on demand. Warming the entire project
+		// synchronously here blocks both the loading animation and the main thread.
+		if (!Application.isMobilePlatform) Shader.WarmupAllShaders();
 		Time.timeScale = 1f;
 		if (!SchoolGlobals.SchoolAtmosphereSet)
 		{
@@ -36,12 +38,20 @@ public class SceneLoader : MonoBehaviour
 		StartCoroutine(LoadNewScene());
 	}
 
-	private void Update()
-	{
-	}
-
 	private IEnumerator LoadNewScene()
 	{
+		MobileSupportCapture.BeginSchoolLoad();
+		yield return JsonDataLoader.WaitForPreload();
+		if (!JsonDataLoader.CanLoadSchool)
+		{
+			Debug.LogError("SceneLoader: required JSON unavailable. " + JsonDataLoader.FailureDetails);
+			if (loadingText != null) loadingText.text = "School data could not be loaded.";
+			if (crashText != null) crashText.text = "Press Back to return to the title screen.";
+			while (!Input.GetButtonDown("B") && !Input.GetKeyDown(KeyCode.Escape)) yield return null;
+			SceneManager.LoadScene("TitleScene");
+			yield break;
+		}
+
 		AsyncOperation async = SceneManager.LoadSceneAsync("SchoolScene");
 		while (!async.isDone)
 		{

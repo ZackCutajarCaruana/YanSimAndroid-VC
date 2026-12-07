@@ -381,7 +381,7 @@ public class UIDrawCall : MonoBehaviour
 		mTextureClip = false;
 		mLegacyShader = false;
 		mClipCount = panel.clipCount;
-		string text = ((mShader != null) ? mShader.name : ((!(mMaterial != null)) ? "Unlit/Transparent Colored" : mMaterial.shader.name));
+		string text = ((mShader != null) ? mShader.name : ((mMaterial == null || mMaterial.shader == null) ? "Unlit/Transparent Colored" : mMaterial.shader.name));
 		text = text.Replace("GUI/Text Shader", "Unlit/Text");
 		if (text.Length > 2 && text[text.Length - 2] == ' ')
 		{
@@ -397,63 +397,54 @@ public class UIDrawCall : MonoBehaviour
 		}
 		text = text.Replace(" (SoftClip)", string.Empty);
 		text = text.Replace(" (TextureClip)", string.Empty);
+		Shader resolved = null;
 		if (panel != null && panel.clipping == Clipping.TextureMask)
 		{
 			mTextureClip = true;
-			shader = Shader.Find("Hidden/" + text + " (TextureClip)");
+			resolved = Shader.Find("Hidden/" + text + " (TextureClip)");
+			if (resolved == null) resolved = Shader.Find(text + " (TextureClip)");
+			if (resolved == null && text == "Unlit/Transparent Packed")
+				resolved = Shader.Find("Unlit/Transparent Colored (Packed) (TextureClip)");
 		}
 		else if (mClipCount != 0)
 		{
-			shader = Shader.Find("Hidden/" + text + " " + mClipCount);
-			if (shader == null)
+			resolved = Shader.Find("Hidden/" + text + " " + mClipCount);
+			if (resolved == null) resolved = Shader.Find(text + " " + mClipCount);
+			if (resolved == null && mClipCount == 1)
 			{
-				shader = Shader.Find(text + " " + mClipCount);
-			}
-			if (shader == null && mClipCount == 1)
-			{
-				mLegacyShader = true;
-				shader = Shader.Find(text + " (SoftClip)");
+				resolved = Shader.Find(text + " (SoftClip)");
+				mLegacyShader = resolved != null;
 			}
 		}
-		else
+		else resolved = Shader.Find(text);
+
+		if (resolved == null || !resolved.isSupported)
 		{
-			shader = Shader.Find(text);
+			resolved = Shader.Find(text);
+			if ((resolved == null || !resolved.isSupported) && mMaterial != null)
+				resolved = mMaterial.shader;
+			if (resolved == null || !resolved.isSupported)
+				resolved = Shader.Find("Unlit/Transparent Colored");
+			mLegacyShader = false;
 		}
-		if (shader == null)
+		if (resolved == null || !resolved.isSupported)
 		{
-			shader = Shader.Find("Unlit/Transparent Colored");
-		} else if (mMaterial != null) // DONT USE NULL SHADERS !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-		{
-			mDynamicMat = new Material(mMaterial);
-			mDynamicMat.name = "[NGUI] " + mMaterial.name;
-			mDynamicMat.hideFlags = HideFlags.DontSave | HideFlags.NotEditable;
-			mDynamicMat.CopyPropertiesFromMaterial(mMaterial);
-			string[] shaderKeywords = mMaterial.shaderKeywords;
-			for (int i = 0; i < shaderKeywords.Length; i++)
-			{
-				mDynamicMat.EnableKeyword(shaderKeywords[i]);
-			}
-			if (shader != null)
-			{
-				mDynamicMat.shader = shader;
-			}
-			else if (mClipCount != 0)
-			{
-				Debug.LogError(text + " shader doesn't have a clipped shader version for " + mClipCount + " clip regions");
-			}
+			Debug.LogError("NGUI: no supported UI shader for " + text, this);
+			mDynamicMat = null;
+			return;
 		}
-		else
-		{
-			mDynamicMat = new Material(shader);
-			mDynamicMat.name = "[NGUI] " + shader.name;
-			mDynamicMat.hideFlags = HideFlags.DontSave | HideFlags.NotEditable;
-		}
+
+		mDynamicMat = mMaterial != null ? new Material(mMaterial) : new Material(resolved);
+		mDynamicMat.shader = resolved;
+		mDynamicMat.name = "[NGUI] " + (mMaterial != null ? mMaterial.name : resolved.name);
+		mDynamicMat.hideFlags = HideFlags.DontSave | HideFlags.NotEditable;
 	}
 
 	private Material RebuildMaterial()
 	{
 		NGUITools.DestroyImmediate(mDynamicMat);
 		CreateMaterial();
+		if (mDynamicMat == null) return null;
 		mDynamicMat.renderQueue = mRenderQueue;
 		if (mRenderer != null)
 		{

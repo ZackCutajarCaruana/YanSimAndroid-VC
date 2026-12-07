@@ -13,17 +13,29 @@ public class SaveLoadScript : MonoBehaviour
 
 	public int SaveSlot;
 
+	internal static string SlotDirectory(int profile, int slot)
+	{
+		string root = Application.isMobilePlatform ? Application.persistentDataPath : Application.streamingAssetsPath;
+		return Path.Combine(root, RelativeSlotDirectory(profile, slot));
+	}
+
+	internal static string RelativeSlotDirectory(int profile, int slot)
+	{
+		return Path.Combine("SaveData", "Profile_" + profile, "Slot_" + slot);
+	}
+
 	private void DetermineFilePath()
 	{
 		SaveProfile = GameGlobals.Profile;
 		SaveSlot = PlayerPrefs.GetInt("SaveSlot");
-		SaveFilePath = Application.streamingAssetsPath + "/SaveData/Profile_" + SaveProfile + "/Slot_" + SaveSlot + "/Student_" + Student.StudentID + "_Data.txt";
+		SaveFilePath = Path.Combine(SlotDirectory(SaveProfile, SaveSlot), "Student_" + Student.StudentID + "_Data.txt");
 	}
 
 	public void SaveData()
 	{
 		DetermineFilePath();
 		SerializedData = JsonUtility.ToJson(Student);
+		Directory.CreateDirectory(Path.GetDirectoryName(SaveFilePath));
 		File.WriteAllText(SaveFilePath, SerializedData);
 		PlayerPrefs.SetFloat("Profile_" + SaveProfile + "_Slot_" + SaveSlot + "Student_" + Student.StudentID + "_posX", base.transform.position.x);
 		PlayerPrefs.SetFloat("Profile_" + SaveProfile + "_Slot_" + SaveSlot + "Student_" + Student.StudentID + "_posY", base.transform.position.y);
@@ -38,10 +50,10 @@ public class SaveLoadScript : MonoBehaviour
 		DetermineFilePath();
 		if (File.Exists(SaveFilePath))
 		{
-			base.transform.position = new Vector3(PlayerPrefs.GetFloat("Profile_" + SaveProfile + "_Slot_" + SaveSlot + "Student_" + Student.StudentID + "_posX"), PlayerPrefs.GetFloat("Profile_" + SaveProfile + "_Slot_" + SaveSlot + "Student_" + Student.StudentID + "_posY"), PlayerPrefs.GetFloat("Profile_" + SaveProfile + "_Slot_" + SaveSlot + "Student_" + Student.StudentID + "_posZ"));
-			base.transform.eulerAngles = new Vector3(PlayerPrefs.GetFloat("Profile_" + SaveProfile + "Slot_" + SaveSlot + "Student_" + Student.StudentID + "_rotX"), PlayerPrefs.GetFloat("Profile_" + SaveProfile + "Slot_" + SaveSlot + "Student_" + Student.StudentID + "_rotY"), PlayerPrefs.GetFloat("Profile_" + SaveProfile + "Slot_" + SaveSlot + "Student_" + Student.StudentID + "_rotZ"));
 			string json = File.ReadAllText(SaveFilePath);
 			JsonUtility.FromJsonOverwrite(json, Student);
+			base.transform.position = new Vector3(PlayerPrefs.GetFloat("Profile_" + SaveProfile + "_Slot_" + SaveSlot + "Student_" + Student.StudentID + "_posX"), PlayerPrefs.GetFloat("Profile_" + SaveProfile + "_Slot_" + SaveSlot + "Student_" + Student.StudentID + "_posY"), PlayerPrefs.GetFloat("Profile_" + SaveProfile + "_Slot_" + SaveSlot + "Student_" + Student.StudentID + "_posZ"));
+			base.transform.eulerAngles = new Vector3(PlayerPrefs.GetFloat("Profile_" + SaveProfile + "_Slot_" + SaveSlot + "Student_" + Student.StudentID + "_rotX"), PlayerPrefs.GetFloat("Profile_" + SaveProfile + "_Slot_" + SaveSlot + "Student_" + Student.StudentID + "_rotY"), PlayerPrefs.GetFloat("Profile_" + SaveProfile + "_Slot_" + SaveSlot + "Student_" + Student.StudentID + "_rotZ"));
 		}
 	}
 }

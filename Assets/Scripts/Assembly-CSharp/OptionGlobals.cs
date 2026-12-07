@@ -206,11 +206,23 @@ public static class OptionGlobals
 	{
 		get
 		{
-			return PlayerPrefs.GetInt("Profile_" + GameGlobals.Profile + "_Sensitivity");
+			string key = "Profile_" + GameGlobals.Profile + "_Sensitivity";
+			string versionKey = key + "_RangeVersion";
+			if (PlayerPrefs.GetInt(versionKey, 0) == 0)
+			{
+				int previous = PlayerPrefs.GetInt(key, 0);
+				int migrated = previous == 0 ? 50 : ((previous <= 10) ? Mathf.RoundToInt(previous * 50f / 3f) : previous);
+				PlayerPrefs.SetInt(key, Mathf.Clamp(migrated, 1, 100));
+				PlayerPrefs.SetInt(versionKey, 1);
+				PlayerPrefs.Save();
+			}
+			return Mathf.Clamp(PlayerPrefs.GetInt(key, 50), 1, 100);
 		}
 		set
 		{
-			PlayerPrefs.SetInt("Profile_" + GameGlobals.Profile + "_Sensitivity", value);
+			string key = "Profile_" + GameGlobals.Profile + "_Sensitivity";
+			PlayerPrefs.SetInt(key, Mathf.Clamp(value, 1, 100));
+			PlayerPrefs.SetInt(key + "_RangeVersion", 1);
 		}
 	}
 
