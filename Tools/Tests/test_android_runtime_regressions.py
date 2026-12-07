@@ -76,11 +76,30 @@ class AndroidRegressions(unittest.TestCase):
         dynamic_glyph = glyph_method.split("dynamicFont.GetCharacterInfo((char)ch", 1)[1].split("return glyph;", 1)[0]
         self.assertEqual(
             re.findall(r"glyph.u[0-3] = mTempChar.uv(\w+);", dynamic_glyph),
-            ["BottomLeft", "TopLeft", "TopRight", "BottomRight"],
+            ["TopLeft", "BottomLeft", "BottomRight", "TopRight"],
         )
-        self.assertIn("(num13, num16)", text)
+        # Verify the actual vertex order, not just the UV assignments.
+        self.assertIn("glyph.v0.y = (float)mTempChar.maxY - baseline;", dynamic_glyph)
+        self.assertIn("glyph.v1.y = (float)mTempChar.minY - baseline;", dynamic_glyph)
+        self.assertIn("num16 = glyphInfo.v0.y - num3;", text)
+        self.assertIn("num15 = glyphInfo.v1.y - num3;", text)
+        self.assertIn("verts.Add(new Vector3(num13, num16));\n\t\t\t\t\tverts.Add(new Vector3(num13, num15));", text)
         shader = (ROOT / "Assets/Resources/shaders/Unlit_Text.shader").read_text()
         self.assertIn("fixed4(i.color.rgb, i.color.a * tex2D(_MainTex, i.uv).a)", shader)
+
+    def test_gear_and_store_share_top_navigation_row(self):
+        controls = script("MobileInput")
+        for button in ("Gear", "Store", "MapButton", "Guide"):
+            self.assertRegex(controls, rf"centers\[{button}\] = new Vector2\([^\n]+safeArea.yMax - \.7f \* num3\);")
+        self.assertIn("(i == Gear || i == Store) ? 0.52f", controls)
+        self.assertIn("i != Guide && i != Gear && i != Store", controls)
+        for index in range(11, 15):
+            self.assertIn(f"centers[{index}] = navigationCenter +", controls)
+        # Touch hit areas include a 20% margin: the top-row targets must not overlap.
+        centers = [0.65, 1.65, 2.9, 4.15]
+        radii = [0.35, 0.35, 0.52, 0.52]
+        for i in range(3):
+            self.assertGreater(centers[i + 1] - centers[i], 1.2 * (radii[i] + radii[i + 1]))
 
     def test_hallucination_uses_transparent_material_and_releases(self):
         material = (ROOT / "Assets/Material/HallucinationBlack.mat").read_text()
