@@ -161,10 +161,56 @@ internal static class MobileSupportCapture
         report.AppendLine($"Unity allocated: {UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() >> 20} MiB");
         if (!string.IsNullOrEmpty(performance)) report.AppendLine(performance);
         if (benchmarkResult != null) report.AppendLine(benchmarkResult);
+        AppendStudentMaterials(report);
         report.AppendLine("Scene transitions");
         foreach (string item in loads) report.AppendLine(item);
         report.AppendLine("Recent errors and exceptions");
         foreach (string item in errors) report.AppendLine(item);
         return report.ToString();
+    }
+
+    // Snapshot only when the user explicitly copies the support report.
+    // Read shared materials without creating new renderer material instances.
+    private static void AppendStudentMaterials(StringBuilder report)
+    {
+        if (SceneManager.GetActiveScene().name != "SchoolScene") return;
+        var player = UnityEngine.Object.FindObjectOfType<YandereScript>();
+        if (player == null) return;
+        report.AppendLine($"Player sanity: {player.Sanity:F1}; time scale: {Time.timeScale:F4}");
+        report.AppendLine("Nearest 8 active student body renderers (shader, tint and texture):");
+        var students = new List<StudentScript>(UnityEngine.Object.FindObjectsOfType<StudentScript>());
+        Vector3 position = player.transform.position;
+        students.Sort((a, b) => (a.transform.position - position).sqrMagnitude.CompareTo(
+            (b.transform.position - position).sqrMagnitude));
+        var materials = new List<Material>(4);
+        int colorId = Shader.PropertyToID("_Color");
+        int textureId = Shader.PropertyToID("_MainTex");
+        int sampled = 0;
+        foreach (StudentScript student in students)
+        {
+            Renderer renderer = student.MyRenderer;
+            if (student.StudentID <= 1 || renderer == null || !renderer.enabled ||
+                !renderer.gameObject.activeInHierarchy) continue;
+            report.AppendLine($"Student {student.StudentID} ({Vector3.Distance(position, student.transform.position):F1} m)");
+            renderer.GetSharedMaterials(materials);
+            for (int i = 0; i < materials.Count; i++)
+            {
+                Material material = materials[i];
+                if (material == null)
+                {
+                    report.AppendLine($"  slot {i}: missing material");
+                    continue;
+                }
+                Shader shader = material.shader;
+                string shaderName = shader != null ? shader.name : "missing shader";
+                bool supported = shader != null && shader.isSupported && shaderName != "Hidden/InternalErrorShader";
+                string tint = material.HasProperty(colorId) ? material.GetColor(colorId).ToString("F3") : "n/a";
+                Texture texture = material.HasProperty(textureId) ? material.GetTexture(textureId) : null;
+                string textureName = texture != null ? texture.name : "none";
+                report.AppendLine($"  slot {i}: {shaderName} (supported={supported}), tint={tint}, texture={textureName}");
+            }
+            materials.Clear();
+            if (++sampled >= 8) break;
+        }
     }
 }
