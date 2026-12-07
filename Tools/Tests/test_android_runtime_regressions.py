@@ -1,0 +1,75 @@
+"""Static regression checks for Android input, rendering and scene handoffs."""
+from pathlib import Path
+import re
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPTS = ROOT / "Assets/Scripts/Assembly-CSharp"
+
+
+def script(name):
+    return (SCRIPTS / f"{name}.cs").read_text()
+
+
+class AndroidRegressions(unittest.TestCase):
+    def test_phone_input_survives_pause(self):
+        controls = script("MobileInput")
+        menu = controls.split("private static bool MenuControlsVisible", 1)[1]
+        menu = menu.split("private static bool WeaponMenuOpen", 1)[0]
+        self.assertIn("return active && PhoneMenuOpen", menu)
+        self.assertNotIn("Time.timeScale >", menu)
+        self.assertEqual(controls.count("if (!ButtonVisible(i)) continue;"), 2)
+        for action in ("DpadX", "DpadY"):
+            self.assertIn(f'case "{action}":', controls)
+        self.assertIn("phone.Quitting", controls)
+
+    def test_gameplay_actions_are_visible_and_routed(self):
+        controls = script("MobileInput")
+        self.assertIn("|| i == MapButton || i == Guide", controls)
+        self.assertIn('"Back", "LS"', controls)
+        self.assertIn("player.WeaponMenu.StoreEquippedWeapon()", controls)
+
+    def test_counselor_returns_camera_or_hands_over_fade(self):
+        quit_body = script("CounselorScript").split("public void Quit()", 1)[1].split(
+            "private void UpdateInterrogation", 1
+        )[0]
+        for state in ("RPGCamera.enabled = true", "MyController.enabled = true",
+                      "CanMove = true", "Talking = false"):
+            self.assertIn(state, quit_body)
+        handoff = script("PoliceScript").split("else if (!TeacherReport)", 1)[1]
+        self.assertLess(handoff.index("Darkness.enabled = false"), handoff.index("base.enabled = false"))
+        self.assertIn("Time.unscaledDeltaTime", script("MissionModeScript"))
+
+    def test_dynamic_font_uv_order_matches_print_mesh(self):
+        text = script("NGUIText")
+        glyph_method = text.split("public static GlyphInfo GetGlyph", 1)[1]
+        dynamic_glyph = glyph_method.split("dynamicFont.GetCharacterInfo((char)ch", 1)[1].split("return glyph;", 1)[0]
+        self.assertEqual(
+            re.findall(r"glyph.u[0-3] = mTempChar.uv(\w+);", dynamic_glyph),
+            ["BottomLeft", "TopLeft", "TopRight", "BottomRight"],
+        )
+        self.assertIn("(num13, num16)", text)
+        shader = (ROOT / "Assets/Resources/shaders/Unlit_Text.shader").read_text()
+        self.assertIn("fixed4(i.color.rgb, i.color.a * tex2D(_MainTex, i.uv).a)", shader)
+
+    def test_hallucination_uses_transparent_material_and_releases(self):
+        material = (ROOT / "Assets/Material/HallucinationBlack.mat").read_text()
+        shader_path = ROOT / "Assets/Shader/HallucinationSilhouette.shader"
+        meta = Path(str(shader_path) + ".meta").read_text()
+        self.assertIn(re.search(r"guid: (\w+)", meta)[1], material)
+        self.assertIn("Blend SrcAlpha OneMinusSrcAlpha", shader_path.read_text())
+        effect = script("HallucinationScript")
+        for token in ("mesh.sharedMaterials = slots", "Yandere.Sanity >= 33.33333f",
+                      "YandereAnimation.IsPlaying", "mesh.enabled = false"):
+            self.assertIn(token, effect)
+
+    def test_render_scale_uses_fixed_dpi_without_resizing_window(self):
+        settings = (ROOT / "ProjectSettings/ProjectSettings.asset").read_text()
+        self.assertIn("resolutionScalingMode: 1", settings)
+        for name in ("MobilePerformance", "MobilePerformanceSettings"):
+            self.assertNotIn("Screen.SetResolution(", script(name))
+            self.assertIn("QualitySettings.resolutionScalingFixedDPIFactor", script(name))
+
+
+if __name__ == "__main__":
+    unittest.main()

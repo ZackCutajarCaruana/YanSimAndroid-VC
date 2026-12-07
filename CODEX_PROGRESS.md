@@ -1,5 +1,23 @@
 # Codex Progress
 
+## 2026-12-07 — Android touch, rendering, and quality follow-up
+
+Started from the fetched fix branch at `c66a26dd` in the isolated checkout. The previous checkout and its edits remain available.
+
+- The phone deliberately slows simulation to zero. Touch navigation now has its own gate and uses directional buttons, Select, Back and Close. Submenus retain their secondary inputs. Finger ownership clears across context changes and app interruptions. Gameplay also exposes map, homeroom guide, gear selection, and stow or drop through the original game actions.
+- The counsellor footage includes the suspension path. That path keeps the original end-of-day outcome and now releases the police fade sprite as the end-of-day camera takes over. The ordinary dismissal explicitly restores camera, controller and movement state. Sequence controls supply confirmation and navigation during dialogue, tutorials, class, results and mission game-over. These paths were audited in source.
+- The low-sanity silhouettes used an opaque export placeholder and material writes to temporary arrays. They now use one transparent material with correctly assigned slots. The silhouettes stop rendering and animating when the effect ends, sanity recovers, or the player aims.
+- NGUI dynamic glyph UV corners now match the emitted mesh winding. The unclipped text shader uses font atlas alpha as coverage and vertex colour as tint, consistent with the clipped variants. The Android SciFi atlas uses uncompressed RGBA. Mission results use the existing Arial asset for their previously unassigned font.
+- Android now uses fixed DPI scaling and a full world camera viewport. Touch controls and NGUI placement respect the safe area. The phone panel adds render distance, bloom, post-process antialiasing, FPS placement and size, touch size, opacity and vertical inset, plus reset. Optional diagnostics show frame timing where supported, Unity allocated memory and NGUI draw-call count.
+- School startup previously reset the draw distance to 350 metres and toggled experimental effects independently of the saved bloom setting. Mobile now retains the chosen distance. Presets reuse existing rendering, particle and animation controls. Distant overlays avoid redundant prompt projection and LOD reads player distance directly. Student spawning, schedules, pathfinding and sight checks retain their original code.
+
+### Validation and remaining work
+
+- All six repository regression scripts passed, including six added checks. Unity 2023.1.20f1 Roslyn compiled the first-pass plugin and game C# assemblies with Android references. `git diff --check` passed.
+- The Unity editor could not connect to its licensing client for shader import. ADB found no attached device. Shader output, every phone app, cutout layouts, counsellor and other transitions, texture/runtime settings, and actual FPS still need device validation.
+- Device profiling is required to attribute the remaining corridor lag to CPU or GPU and measure gains. There were no runtime performance measurements in this pass.
+- The Android APK workflow is manual. This pass did not dispatch, rerun or monitor it.
+
 ## 2026-12-06 — Transfer to verified Android fix branch and mobile UI pass
 
 ### Branch and preservation
@@ -52,6 +70,5 @@ The earlier transferred commit also modifies `Assets/Scenes/SchoolScene.unity`, 
 - The user will start APK builds manually. No further build dispatches or status monitoring are authorized in this task.
 - Device validation is still required for phone-menu touch interactions, FPS and clock placement, NGUI appearance, aspect-ratio borders, button scaling, camera sensitivity and all-students-loaded performance. There is no Unity Profiler/device trace here, so no risky student AI or animation changes were made without a measured bottleneck.
 - The existing native phone settings page retains its original graphics controls; the additional Android-specific performance panel is available from a button within that page. Confirm the final layout on device across supported aspect ratios.
-- The private global notification installer must be run once outside the sandbox, then its hooks must be reviewed/trusted in Codex.
 
 Never record authentication tokens, credentials or other sensitive information here.
