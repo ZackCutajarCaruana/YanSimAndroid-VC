@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Unity.Profiling;
 using UnityEngine;
 
@@ -67,8 +68,24 @@ internal sealed class MobilePerformanceDiagnostics : IDisposable
     {
         int renderers = 0, animators = 0, legacyAnimations = 0;
         // Only scan the scene when the user explicitly copies a report.
+        var materials = new List<Material>(4);
+        var unsupported = new HashSet<string>();
         foreach (var renderer in UnityEngine.Object.FindObjectsOfType<Renderer>())
-            if (renderer.enabled) renderers++;
+        {
+            if (!renderer.enabled) continue;
+            renderers++;
+            renderer.GetSharedMaterials(materials);
+            foreach (Material material in materials)
+            {
+                if (material == null) continue;
+                Shader shader = material.shader;
+                if (shader == null || !shader.isSupported || shader.name == "Hidden/InternalErrorShader")
+                {
+                    if (unsupported.Count < 20)
+                        unsupported.Add(material.name + " (" + (shader != null ? shader.name : "missing shader") + ")");
+                }
+            }
+        }
         foreach (var animator in UnityEngine.Object.FindObjectsOfType<Animator>())
             if (animator.enabled) animators++;
         foreach (var animation in UnityEngine.Object.FindObjectsOfType<Animation>())
@@ -77,7 +94,9 @@ internal sealed class MobilePerformanceDiagnostics : IDisposable
         return $"{Summary}\n{count} gameplay frames, up to {Capacity} in the rolling sample"
             + $"\nCurrent scene: {renderers} enabled renderers, {animators} animators, {legacyAnimations} legacy animations"
             + $"\nMSAA {QualitySettings.antiAliasing}, shadows {QualitySettings.shadows} ({QualitySettings.shadowDistance:F0} m)"
-            + $"\nDraw distance {OptionGlobals.DrawDistance} m, texture mip limit {QualitySettings.globalTextureMipmapLimit}";
+            + $"\nDraw distance {OptionGlobals.DrawDistance} m, texture mip limit {QualitySettings.globalTextureMipmapLimit}"
+            + "\nUnsupported shaders on enabled renderers (up to 20): "
+            + (unsupported.Count > 0 ? string.Join(", ", unsupported) : "none detected");
     }
 
     public void Reset()

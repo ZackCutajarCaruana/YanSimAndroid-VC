@@ -6,6 +6,7 @@ public class LoadingScript : MonoBehaviour
 {
 	private IEnumerator Start()
 	{
+		MobileSupportCapture.BeginSchoolLoad();
 		yield return JsonDataLoader.WaitForPreload();
 
 		if (!JsonDataLoader.CanLoadSchool)

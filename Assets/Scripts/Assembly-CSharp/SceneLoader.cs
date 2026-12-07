@@ -40,10 +40,15 @@ public class SceneLoader : MonoBehaviour
 
 	private IEnumerator LoadNewScene()
 	{
+		MobileSupportCapture.BeginSchoolLoad();
 		yield return JsonDataLoader.WaitForPreload();
 		if (!JsonDataLoader.CanLoadSchool)
 		{
 			Debug.LogError("SceneLoader: required JSON unavailable. " + JsonDataLoader.FailureDetails);
+			if (loadingText != null) loadingText.text = "School data could not be loaded.";
+			if (crashText != null) crashText.text = "Press Back to return to the title screen.";
+			while (!Input.GetButtonDown("B") && !Input.GetKeyDown(KeyCode.Escape)) yield return null;
+			SceneManager.LoadScene("TitleScene");
 			yield break;
 		}
 

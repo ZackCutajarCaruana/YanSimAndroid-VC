@@ -255,7 +255,7 @@ public class MobileControls : MonoBehaviour
 	private static LowRepGameOverScript lowRepGameOver;
 	private static PauseScreenScript phone;
 	private static bool standaloneMenu;
-	private static bool homeScene, yanvania, miyuki, rhythm;
+	private static bool homeScene, yanvania, miyuki, rhythm, loadingScene;
 	private static Camera safeAreaUiCamera;
 
 	private Vector2[] centers = new Vector2[Count];
@@ -265,7 +265,8 @@ public class MobileControls : MonoBehaviour
 	private int lastW;
 	private int lastH;
 	private Rect lastSafeArea;
-	private float lastSize, lastInset, lastStickSize;
+	private float lastSize, lastInset, lastStickSize, lastButtonInset;
+	private bool lastLeftHanded;
 	private Texture2D circle;
 	private GUIStyle labelStyle;
 	private GUIStyle diagnosticsStyle;
@@ -360,6 +361,7 @@ public class MobileControls : MonoBehaviour
 			// Several interfaces (tapes, note writing, locker menus, photos)
 			// suspend simulation without using the phone or the dialogue state.
 			if (standaloneMenu || rhythm || TutorialOpen || CutsceneSkipVisible ||
+				(loadingScene && JsonDataLoader.IsDone && !JsonDataLoader.CanLoadSchool) ||
 				(inGame && Time.timeScale <= SuspendedSimulationScale)) return true;
 			if (player == null) return false;
 			var police = player.Police;
@@ -526,7 +528,8 @@ public class MobileControls : MonoBehaviour
 		tutorial = inGame && player.StudentManager != null ? player.StudentManager.TutorialWindow : null;
 		lowRepGameOver = inGame && player.Police != null ? player.Police.LowRepGameOver : null;
 		phone = inGame ? player.PauseScreen : Object.FindObjectOfType<PauseScreenScript>();
-		standaloneMenu = !inGame && scene.name != "LoadingScene";
+		loadingScene = scene.name == "LoadingScene";
+		standaloneMenu = !inGame && !loadingScene;
 		safeAreaUiCamera = null;
 		sprintEnabled = false;
 		ReleaseAll();
@@ -561,6 +564,8 @@ public class MobileControls : MonoBehaviour
 		float num2 = safeArea.height;
 		lastSize = MobilePerformanceSettings.ControlsSize;
 		lastInset = MobilePerformanceSettings.ControlsInset;
+		lastButtonInset = MobilePerformanceSettings.ButtonInset;
+		lastLeftHanded = MobilePerformanceSettings.LeftHanded;
 		unit = Mathf.Min(num2 * 0.13f, safeArea.width * 0.14f) * lastSize;
 		lastStickSize = MobilePerformanceSettings.StickSize;
 		stickRadius = Mathf.Min(num2 * 0.12f, unit * 0.95f) * lastStickSize;
@@ -586,6 +591,8 @@ public class MobileControls : MonoBehaviour
 		{
 			radii[i] = ((i == 7 || i >= DpadUp) ? 0.35f : ((i == Gear || i == Store) ? 0.42f : 0.5f)) * num3;
 			if (i != 7 && i != MapButton && i != Guide) centers[i].y += lastInset * safeArea.height * .12f;
+			if (i <= LT) centers[i].x -= unit * .55f * lastButtonInset;
+			if (lastLeftHanded) centers[i].x = safeArea.xMin + safeArea.xMax - centers[i].x;
 			centers[i].x = Mathf.Clamp(centers[i].x, safeArea.xMin + padding + radii[i], safeArea.xMax - padding - radii[i]);
 			centers[i].y = Mathf.Clamp(centers[i].y, safeArea.yMin + padding + radii[i], safeArea.yMax - padding - radii[i]);
 		}
@@ -610,6 +617,7 @@ public class MobileControls : MonoBehaviour
 
 	private static bool ButtonVisible(int i)
 	{
+		if (loadingScene) return i == 1 && SequenceControlsVisible;
 		if (rhythm) return i <= 1 || (i >= DpadUp && i <= DpadRight);
 		if (MenuControlsVisible)
 		{
@@ -648,7 +656,8 @@ public class MobileControls : MonoBehaviour
 	{
 		ClearEdges();
 		if (MobilePerformanceSettings.IsOpen) { ReleaseAll(); return; }
-		if (Screen.width != lastW || Screen.height != lastH || Screen.safeArea != lastSafeArea || lastSize != MobilePerformanceSettings.ControlsSize || lastInset != MobilePerformanceSettings.ControlsInset || lastStickSize != MobilePerformanceSettings.StickSize)
+		if (Screen.width != lastW || Screen.height != lastH || Screen.safeArea != lastSafeArea || lastSize != MobilePerformanceSettings.ControlsSize || lastInset != MobilePerformanceSettings.ControlsInset || lastStickSize != MobilePerformanceSettings.StickSize ||
+			lastLeftHanded != MobilePerformanceSettings.LeftHanded || lastButtonInset != MobilePerformanceSettings.ButtonInset)
 		{
 			Layout();
 		}
@@ -678,6 +687,8 @@ public class MobileControls : MonoBehaviour
 		{
 			Touch touch = UnityEngine.Input.GetTouch(i);
 			int fingerId = touch.fingerId;
+			float localX = touch.position.x - lastSafeArea.xMin;
+			bool movementSide = lastLeftHanded ? localX >= lastSafeArea.width * .6f : localX < lastSafeArea.width * .4f;
 			if (touch.phase == TouchPhase.Began)
 			{
 				if (!inputEnabled || MobilePerformanceSettings.OwnsTouch(touch.position))
@@ -718,14 +729,14 @@ public class MobileControls : MonoBehaviour
 					held[num3] = true;
 					down[num3] = true;
 				}
-				else if ((flag || sequence || (menu && touch.position.y < (float)Screen.height * 0.45f)) && stickFinger == -1 && touch.position.x < (float)Screen.width * 0.4f && Screen.safeArea.Contains(touch.position))
+				else if ((flag || sequence || (menu && touch.position.y < (float)Screen.height * 0.45f)) && stickFinger == -1 && movementSide && Screen.safeArea.Contains(touch.position))
 				{
 					stickFinger = fingerId;
 					stickCenter = touch.position;
 					stick = Vector2.zero;
 					stickKnob = Vector2.zero;
 				}
-				else if (lookFinger == -1 && flag && !sequence && Screen.safeArea.Contains(touch.position) && touch.position.x >= (float)Screen.width * 0.4f)
+				else if (lookFinger == -1 && flag && !sequence && Screen.safeArea.Contains(touch.position) && !movementSide)
 				{
 					lookFinger = fingerId;
 				}
@@ -763,7 +774,9 @@ public class MobileControls : MonoBehaviour
 				}
 				if (lookFinger == fingerId && flag)
 				{
-					look += touch.deltaPosition * num;
+					Vector2 delta = touch.deltaPosition;
+					look += new Vector2(delta.x * MobilePerformanceSettings.HorizontalLook,
+						delta.y * MobilePerformanceSettings.VerticalLook) * num;
 				}
 			}
 		}
@@ -929,7 +942,8 @@ public class MobileControls : MonoBehaviour
 		case 6: return "SNEAK";
 		case 7:
 			if (MenuControlsVisible) return phone.MainMenu.activeInHierarchy && !phone.Quitting ? "CLOSE" : "BACK";
-			return miyuki ? "PAUSE" : "MENU";
+			if (miyuki) return "PAUSE";
+			return "MENU";
 		case 8: return "AIM";
 		case 9: return player != null && player.EquippedWeapon != null && player.EquippedWeapon.Concealable ? "STORE" : "DROP";
 		case 10: return "GEAR";

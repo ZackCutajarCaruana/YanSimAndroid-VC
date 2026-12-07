@@ -7,6 +7,14 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
     private bool open, showFps, showMemory, showFrameTimes, saved;
     private int fpsPosition;
     private float controlsSize, controlsOpacity, controlsInset;
+    private bool leftHanded, batterySaver;
+    private float buttonInset, horizontalLook, verticalLook, lookSmoothing;
+    public static bool LeftHanded => instance != null && instance.leftHanded;
+    public static float ButtonInset => instance != null ? instance.buttonInset : 0f;
+    public static float HorizontalLook => instance != null ? instance.horizontalLook : 1f;
+    public static float VerticalLook => instance != null ? instance.verticalLook : 1f;
+    public static float LookSmoothing(float original) => instance != null && instance.lookSmoothing >= 0f
+        ? instance.lookSmoothing : original;
     private float stickSize, stickDeadzone;
     private bool holdToSprint;
     public static float StickSize => instance != null ? instance.stickSize : 1f;
@@ -36,6 +44,8 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
     private int drawDistance;
     private bool disableBloom, disablePostAliasing;
     private Vector2 scroll;
+    private int tab;
+    private static readonly string[] tabs = { "Graphics", "Controls", "Support" };
     private readonly int[] caps = {30,60,90,120,-1};
     private readonly string[] presets = {"Potato","Low","Balanced","High","Ultra","Custom"};
     private readonly string[] limits = {"30","60","90","120","Display"};
@@ -78,6 +88,12 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
         stickSize = Mathf.Clamp(PlayerPrefs.GetFloat("Mobile.StickSize", 1f), .7f, 1.4f);
         stickDeadzone = Mathf.Clamp(PlayerPrefs.GetFloat("Mobile.StickDeadzone", .15f), .05f, .35f);
         holdToSprint = PlayerPrefs.GetInt("Mobile.HoldToSprint", 0) != 0;
+        leftHanded = PlayerPrefs.GetInt("Mobile.LeftHanded", 0) != 0;
+        batterySaver = PlayerPrefs.GetInt("Mobile.BatterySaver", 0) != 0;
+        buttonInset = Mathf.Clamp01(PlayerPrefs.GetFloat("Mobile.ButtonInset", 0f));
+        horizontalLook = Mathf.Clamp(PlayerPrefs.GetFloat("Mobile.HorizontalLook", 1f), .5f, 2f);
+        verticalLook = Mathf.Clamp(PlayerPrefs.GetFloat("Mobile.VerticalLook", 1f), .5f, 2f);
+        lookSmoothing = Mathf.Clamp(PlayerPrefs.GetFloat("Mobile.LookSmoothing", -1f), -1f, .24f);
         MobileControls.ButtonOpacity = controlsOpacity;
         SceneManager.sceneLoaded += OnSceneLoaded;
         if (saved) { Apply(); ApplyResolution(); }
@@ -92,7 +108,11 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
 
     private void OnApplicationPause(bool paused)
     {
-        if (paused) diagnostics?.Reset();
+        if (paused)
+        {
+            diagnostics?.Reset();
+            MobileSupportCapture.AddGameplayFrame(0f, false);
+        }
     }
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode) { open=false; diagnostics?.Reset(); FindPhoneSettingsPage(); StartCoroutine(ApplyAfterStart()); }
     private void FindPhoneSettingsPage()
@@ -114,12 +134,14 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
         // This panel belongs to the in-game phone Settings page. Close it when
         // that page is dismissed so no touch or gameplay input remains captured.
         if (!PhoneSettingsVisible) open = false;
-        if (!showFrameTimes)
+        bool gameplay = MobileControls.IsGameplayActive;
+        MobileSupportCapture.AddGameplayFrame(Time.unscaledDeltaTime, gameplay);
+        if (!showFrameTimes && !MobileSupportCapture.Enabled)
         {
             diagnostics?.Dispose();
             diagnostics = null;
         }
-        else if (MobileControls.IsGameplayActive)
+        else if (gameplay)
         {
             if (diagnostics == null) diagnostics = new MobilePerformanceDiagnostics();
             diagnostics.AddFrame(Time.unscaledDeltaTime, Time.unscaledTime);
@@ -128,7 +150,7 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
     private void Apply()
     {
         QualitySettings.vSyncCount=0;
-        Application.targetFrameRate=cap==4?Mathf.Max(30,Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value)):caps[cap];
+        Application.targetFrameRate=batterySaver?30:cap==4?Mathf.Max(30,Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value)):caps[cap];
         QualitySettings.globalTextureMipmapLimit=texture;
         QualitySettings.antiAliasing=aa==0?0:1<<aa;
         QualitySettings.shadows=(ShadowQuality)shadows;
@@ -185,6 +207,12 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
         PlayerPrefs.SetFloat("Mobile.ControlsSize", controlsSize);
         PlayerPrefs.SetFloat("Mobile.ControlsOpacity", controlsOpacity);
         PlayerPrefs.SetFloat("Mobile.ControlsInset", controlsInset);
+        PlayerPrefs.SetFloat("Mobile.ButtonInset", buttonInset);
+        PlayerPrefs.SetInt("Mobile.LeftHanded", leftHanded ? 1 : 0);
+        PlayerPrefs.SetInt("Mobile.BatterySaver", batterySaver ? 1 : 0);
+        PlayerPrefs.SetFloat("Mobile.HorizontalLook", horizontalLook);
+        PlayerPrefs.SetFloat("Mobile.VerticalLook", verticalLook);
+        PlayerPrefs.SetFloat("Mobile.LookSmoothing", lookSmoothing);
         PlayerPrefs.SetFloat("Mobile.StickSize", stickSize);
         PlayerPrefs.SetFloat("Mobile.StickDeadzone", stickDeadzone);
         PlayerPrefs.SetInt("Mobile.HoldToSprint", holdToSprint ? 1 : 0);
@@ -229,11 +257,37 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
         Rect closeRect = new Rect(panelWidth-112,4,104,34);
         if (GUI.Button(closeRect,"Apply & close")) { Save(); open=false; }
         GUILayout.Space(40);
+        int selectedTab = GUILayout.SelectionGrid(tab, tabs, tabs.Length, GUILayout.Height(35));
+        if (selectedTab != tab)
+        {
+            tab = selectedTab;
+            scroll = Vector2.zero;
+        }
         scroll=GUILayout.BeginScrollView(scroll);
-        GUILayout.Label("Mobile performance");
+        if (tab == 0) DrawGraphics();
+        else if (tab == 1) DrawControls();
+        else DrawSupport();
+        if (GUILayout.Button("Reset mobile settings", GUILayout.Height(42)))
+        {
+            SetPreset(5);
+            scale=Mathf.Clamp(720f/Mathf.Max(1,Mathf.Min(originalWidth,originalHeight)),.5f,1f);
+            drawDistance=50; disableBloom=disablePostAliasing=true;
+            distance=25f; volume=1f; cap=1; texture=1; aa=0; shadows=0;
+            controlsSize=1f; controlsInset=0f; controlsOpacity=.35f;
+            stickSize=1f; stickDeadzone=.15f; holdToSprint=false;
+            leftHanded=false; batterySaver=false; buttonInset=0f;
+            horizontalLook=verticalLook=1f; lookSmoothing=-1f;
+            showFps=true; showMemory=false; showFrameTimes=false; fpsPosition=0; fpsSize=1f;
+        }
+        if(GUILayout.Button("Apply and save",GUILayout.Height(42))) { Save(); open=false; }
+        GUILayout.EndScrollView(); GUILayout.EndArea(); GUI.matrix=previousMatrix;
+    }
+    private void DrawGraphics()
+    {
         int p=GUILayout.SelectionGrid(preset,presets,3,GUILayout.Height(64)); if(p!=preset)SetPreset(p);
         GUILayout.Label("Render resolution: "+Mathf.RoundToInt(scale*100)+"%");
         float newScale=GUILayout.HorizontalSlider(scale,.5f,1f); if(!Mathf.Approximately(newScale,scale))preset=5; scale=newScale;
+        batterySaver = GUILayout.Toggle(batterySaver, "Battery saver (30 FPS cap)");
         GUILayout.Label("FPS limit"); cap=GUILayout.SelectionGrid(cap,limits,5,GUILayout.Height(32));
         GUILayout.Label("Texture quality"); texture=GUILayout.SelectionGrid(texture,new[]{"Full","Half","Quarter","Eighth"},4,GUILayout.Height(32));
         GUILayout.Label("Anti-aliasing"); aa=GUILayout.SelectionGrid(aa,samples,4,GUILayout.Height(32));
@@ -244,19 +298,24 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
         disableBloom = !GUILayout.Toggle(!disableBloom, "Bloom");
         disablePostAliasing = !GUILayout.Toggle(!disablePostAliasing, "Post-process anti-aliasing");
         GUILayout.Label("Master volume: "+Mathf.RoundToInt(volume*100)+"%"); volume=GUILayout.HorizontalSlider(volume,0,1);
-        showFps=GUILayout.Toggle(showFps,"Show FPS"); showMemory=GUILayout.Toggle(showMemory,"Show allocated memory");
-        showFrameTimes = GUILayout.Toggle(showFrameTimes, "Show gameplay diagnostics");
-        if (showFrameTimes && diagnostics?.Summary != null)
+    }
+
+    private void DrawControls()
+    {
+        leftHanded = GUILayout.Toggle(leftHanded, "Left-handed layout");
+        GUILayout.Label("Action buttons inward");
+        buttonInset = GUILayout.HorizontalSlider(buttonInset, 0f, 1f);
+        GUILayout.Label("Horizontal touch sensitivity: " + Mathf.RoundToInt(horizontalLook * 100) + "%");
+        horizontalLook = GUILayout.HorizontalSlider(horizontalLook, .5f, 2f);
+        GUILayout.Label("Vertical touch sensitivity: " + Mathf.RoundToInt(verticalLook * 100) + "%");
+        verticalLook = GUILayout.HorizontalSlider(verticalLook, .5f, 2f);
+        bool customSmoothing = lookSmoothing >= 0f;
+        if (GUILayout.Toggle(customSmoothing, "Adjust camera smoothing"))
         {
-            if (GUILayout.Button(reportCopied ? "Copy report again" : "Copy latest diagnostic report", GUILayout.Height(36)))
-            {
-                GUIUtility.systemCopyBuffer = diagnostics.CreateReport();
-                reportCopied = true;
-            }
+            GUILayout.Label("Camera smoothing: " + Mathf.RoundToInt(Mathf.Max(0f, lookSmoothing) * 1000f) + " ms");
+            lookSmoothing = GUILayout.HorizontalSlider(customSmoothing ? lookSmoothing : .08f, 0f, .24f);
         }
-        GUILayout.Label("FPS position");
-        fpsPosition=GUILayout.SelectionGrid(fpsPosition,new[]{"Top left","Top right","Bottom left","Bottom right"},2,GUILayout.Height(52));
-        GUILayout.Label("FPS size: "+Mathf.RoundToInt(fpsSize*100)+"%"); fpsSize=GUILayout.HorizontalSlider(fpsSize,.75f,1.6f);
+        else lookSmoothing = -1f;
         GUILayout.Label("Control size: "+Mathf.RoundToInt(controlsSize*100)+"%");
         controlsSize=GUILayout.HorizontalSlider(controlsSize,.75f,1.15f);
         GUILayout.Label("Control opacity: "+Mathf.RoundToInt(controlsOpacity*100)+"%");
@@ -268,17 +327,38 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
         GUILayout.Label("Joystick deadzone: " + Mathf.RoundToInt(stickDeadzone * 100) + "%");
         stickDeadzone = GUILayout.HorizontalSlider(stickDeadzone, .05f, .35f);
         holdToSprint = GUILayout.Toggle(holdToSprint, "Hold Run to sprint");
-        if (GUILayout.Button("Reset mobile settings", GUILayout.Height(42)))
+        showFps=GUILayout.Toggle(showFps,"Show FPS"); showMemory=GUILayout.Toggle(showMemory,"Show allocated memory");
+        GUILayout.Label("FPS position");
+        fpsPosition=GUILayout.SelectionGrid(fpsPosition,new[]{"Top left","Top right","Bottom left","Bottom right"},2,GUILayout.Height(52));
+        GUILayout.Label("FPS size: "+Mathf.RoundToInt(fpsSize*100)+"%"); fpsSize=GUILayout.HorizontalSlider(fpsSize,.75f,1.6f);
+    }
+
+    private void DrawSupport()
+    {
+        showFrameTimes = GUILayout.Toggle(showFrameTimes, "Show gameplay diagnostics");
+        bool support = GUILayout.Toggle(MobileSupportCapture.Enabled, "Record recent errors and scene loads");
+        if (support != MobileSupportCapture.Enabled) MobileSupportCapture.SetEnabled(support);
+        if (support)
         {
-            SetPreset(5);
-            scale=Mathf.Clamp(720f/Mathf.Max(1,Mathf.Min(originalWidth,originalHeight)),.5f,1f);
-            drawDistance=50; disableBloom=disablePostAliasing=true;
-            distance=25f; volume=1f; cap=1; texture=1; aa=0; shadows=0;
-            controlsSize=1f; controlsInset=0f; controlsOpacity=.35f;
-            stickSize=1f; stickDeadzone=.15f; holdToSprint=false;
-            showFps=true; showMemory=false; showFrameTimes=false; fpsPosition=0; fpsSize=1f;
+            GUILayout.Label(MobileSupportCapture.BenchmarkStatus);
+            if (MobileSupportCapture.LatestError != null) GUILayout.Label(MobileSupportCapture.LatestError);
+            if (GUILayout.Button("Start 60-second gameplay benchmark", GUILayout.Height(36)))
+            {
+                MobileSupportCapture.StartBenchmark();
+            }
+            if (GUILayout.Button("Cancel benchmark", GUILayout.Height(36)))
+            {
+                MobileSupportCapture.CancelBenchmark("Benchmark idle");
+            }
         }
-        if(GUILayout.Button("Apply and save",GUILayout.Height(42))) { Save(); open=false; }
-        GUILayout.EndScrollView(); GUILayout.EndArea(); GUI.matrix=previousMatrix;
+        if (support || (showFrameTimes && diagnostics?.Summary != null))
+        {
+            if (GUILayout.Button(reportCopied ? "Copy report again" : "Copy diagnostic report", GUILayout.Height(36)))
+            {
+                string performance = diagnostics?.Summary != null ? diagnostics.CreateReport() : null;
+                GUIUtility.systemCopyBuffer = MobileSupportCapture.CreateReport(performance);
+                reportCopied = true;
+            }
+        }
     }
 }
