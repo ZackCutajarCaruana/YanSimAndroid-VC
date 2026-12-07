@@ -177,6 +177,7 @@ internal static class MobileSupportCapture
         var player = UnityEngine.Object.FindObjectOfType<YandereScript>();
         if (player == null) return;
         report.AppendLine($"Player sanity: {player.Sanity:F1}; time scale: {Time.timeScale:F4}");
+        report.AppendLine($"Student LOD setting: {OptionGlobals.LowDetailStudents * 10} m (0 = off); active threshold: {player.StudentManager.LowDetailThreshold} m");
         report.AppendLine("Nearest 8 active student body renderers (shader, tint and texture):");
         var students = new List<StudentScript>(UnityEngine.Object.FindObjectsOfType<StudentScript>());
         Vector3 position = player.transform.position;
@@ -188,10 +189,11 @@ internal static class MobileSupportCapture
         int sampled = 0;
         foreach (StudentScript student in students)
         {
-            Renderer renderer = student.MyRenderer;
+            bool usingProxy = student.LowPoly != null && student.LowPoly.MyMesh != null && student.LowPoly.MyMesh.enabled;
+            Renderer renderer = usingProxy ? student.LowPoly.MyMesh : student.MyRenderer;
             if (student.StudentID <= 1 || renderer == null || !renderer.enabled ||
                 !renderer.gameObject.activeInHierarchy) continue;
-            report.AppendLine($"Student {student.StudentID} ({Vector3.Distance(position, student.transform.position):F1} m)");
+            report.AppendLine($"Student {student.StudentID} ({Vector3.Distance(position, student.transform.position):F1} m), model={(usingProxy ? "low-poly" : "full")}");
             renderer.GetSharedMaterials(materials);
             for (int i = 0; i < materials.Count; i++)
             {
