@@ -117,6 +117,23 @@ class AndroidRegressions(unittest.TestCase):
         self.assertIn("shader.isSupported", capture)
         self.assertIn("if (++sampled >= 8) break;", capture)
 
+    def test_android_preserves_full_student_models_by_default(self):
+        startup = script("MobilePerformance")
+        quality = script("QualityManagerScript")
+        settings = script("MobilePerformanceSettings")
+        self.assertIn("OptionGlobals.LowDetailStudents = 0;", startup)
+        self.assertIn("Mobile.StudentLODVisualFix_v1_", quality)
+        migration = quality.split("Mobile.StudentLODVisualFix_v1_", 1)[1]
+        self.assertLess(migration.index("OptionGlobals.LowDetailStudents = 0;"),
+                        migration.index("UpdateLowDetailStudents();"))
+        self.assertNotIn("OptionGlobals.LowDetailStudents =", settings)
+        self.assertIn("Application.isMobilePlatform ? 0 : 1", script("SettingsScript"))
+        self.assertIn("StudentManager.Students[i].MyRenderer.enabled = true;", quality)
+        self.assertIn("StudentManager.Students[i].LowPoly.MyMesh.enabled = false;", quality)
+        capture = script("MobileSupportCapture")
+        self.assertIn("Student LOD setting:", capture)
+        self.assertIn("usingProxy ? student.LowPoly.MyMesh : student.MyRenderer", capture)
+
     def test_hallucination_uses_transparent_material_and_releases(self):
         material = (ROOT / "Assets/Material/HallucinationBlack.mat").read_text()
         shader_path = ROOT / "Assets/Shader/HallucinationSilhouette.shader"
