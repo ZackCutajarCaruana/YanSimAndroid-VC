@@ -88,6 +88,17 @@ public class QualityManagerScript : MonoBehaviour
 		UpdateParticles();
 		UpdatePostAliasing();
 		UpdateDrawDistance();
+		// Existing Android profiles may still have the broken 10 m proxy LOD enabled.
+		if (Application.isMobilePlatform)
+		{
+			string key = "Mobile.StudentLODVisualFix_v1_" + GameGlobals.Profile;
+			if (PlayerPrefs.GetInt(key, 0) == 0)
+			{
+				OptionGlobals.LowDetailStudents = 0;
+				PlayerPrefs.SetInt(key, 1);
+				PlayerPrefs.Save();
+			}
+		}
 		UpdateLowDetailStudents();
 		Settings.ToggleBackground();
 	}
