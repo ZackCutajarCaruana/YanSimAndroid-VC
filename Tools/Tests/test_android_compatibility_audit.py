@@ -42,7 +42,12 @@ class CompatibilityAudit(unittest.TestCase):
         self.assertIn('SaveLoadScript.SlotDirectory(Profile, ID)', menu)
         self.assertIn('SaveLoadScript.RelativeSlotDirectory(Profile, Selected)', menu)
         self.assertNotIn('SaveProfile + "Slot_"', payload)
-        self.assertIn("Destroy(loadedThumbnails[ID])", menu)
+        self.assertIn("ClearThumbnail(ID)", menu)
+        self.assertIn("Thumbnails[slot].mainTexture = null", menu)
+        self.assertIn("Destroy(loadedThumbnails[slot])", menu)
+        # X is the load page's Debug/quick-load action. It must not load a
+        # different slot while the player is choosing where to save.
+        self.assertIn('if (Loading && Input.GetButtonDown("X")', menu)
         self.assertNotIn("Application.streamingAssetsPath", menu)
 
     def test_room_and_minigames_have_playable_input_routes(self):

@@ -190,7 +190,7 @@ public class SaveLoadMenuScript : MonoBehaviour
 				}
 			}
 		}
-		if (Input.GetButtonDown("X") && DataLabels[Selected].text != "No Data")
+		if (Loading && Input.GetButtonDown("X") && DataLabels[Selected].text != "No Data")
 		{
 			PlayerPrefs.SetInt("SaveSlot", Selected);
 			StudentManager.Load();
@@ -250,22 +250,38 @@ public class SaveLoadMenuScript : MonoBehaviour
 			{
 				DataLabels[ID].text = PlayerPrefs.GetString("Profile_" + Profile + "_Slot_" + ID + "_DateTime");
 				string path = Path.Combine(SaveLoadScript.SlotDirectory(Profile, ID), "Thumbnail.png");
-				if (!File.Exists(path)) continue;
+				if (!File.Exists(path))
+				{
+					ClearThumbnail(ID);
+					continue;
+				}
 				using (var request = UnityWebRequestTexture.GetTexture(new Uri(path).AbsoluteUri, true))
 				{
 					yield return request.SendWebRequest();
 					if (request.result == UnityWebRequest.Result.Success)
 					{
-						if (loadedThumbnails[ID] != null) Destroy(loadedThumbnails[ID]);
+						ClearThumbnail(ID);
 						loadedThumbnails[ID] = DownloadHandlerTexture.GetContent(request);
 						Thumbnails[ID].mainTexture = loadedThumbnails[ID];
 					}
+					else ClearThumbnail(ID);
 				}
 			}
 			else
 			{
 				DataLabels[ID].text = "No Data";
+				ClearThumbnail(ID);
 			}
+		}
+	}
+
+	private void ClearThumbnail(int slot)
+	{
+		Thumbnails[slot].mainTexture = null;
+		if (loadedThumbnails[slot] != null)
+		{
+			Destroy(loadedThumbnails[slot]);
+			loadedThumbnails[slot] = null;
 		}
 	}
 
