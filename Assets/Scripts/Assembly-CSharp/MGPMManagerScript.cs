@@ -156,7 +156,7 @@ public class MGPMManagerScript : MonoBehaviour
 					}
 				}
 			}
-			if (Input.GetKeyDown("space"))
+			if (Input.GetKeyDown("space") || Input.GetButtonDown("Start"))
 			{
 				StartGraphic.SetActive(false);
 				for (ID = 1; ID < EnemySpawner.Length; ID++)

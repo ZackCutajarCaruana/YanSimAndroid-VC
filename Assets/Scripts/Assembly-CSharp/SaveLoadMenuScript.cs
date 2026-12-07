@@ -1,5 +1,7 @@
 using System;
 using System.Collections;
+using System.IO;
+using UnityEngine.Networking;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -20,6 +22,16 @@ public class SaveLoadMenuScript : MonoBehaviour
 	public UILabel Header;
 
 	public UITexture[] Thumbnails;
+
+	private readonly Texture2D[] loadedThumbnails = new Texture2D[11];
+
+	private void OnDestroy()
+	{
+		foreach (Texture2D thumbnail in loadedThumbnails)
+		{
+			if (thumbnail != null) Destroy(thumbnail);
+		}
+	}
 
 	public UILabel[] DataLabels;
 
@@ -85,7 +97,17 @@ public class SaveLoadMenuScript : MonoBehaviour
 			}
 			PauseScreen.ScreenBlur.enabled = true;
 			UICamera.enabled = true;
-			StudentManager.Save();
+			try
+			{
+				StudentManager.Save();
+			}
+			catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
+			{
+				Debug.LogError("Could not save this slot: " + exception.Message);
+				GrabScreenshot = false;
+				return;
+			}
+			PlayerPrefs.SetString("Profile_" + Profile + "_Slot_" + Selected + "_DateTime", DateTime.Now.ToString());
 			StartCoroutine(GetThumbnails());
 			PlayerPrefs.SetFloat("Profile_" + Profile + "_Slot_" + Selected + "_YanderePosX", PauseScreen.Yandere.transform.position.x);
 			PlayerPrefs.SetFloat("Profile_" + Profile + "_Slot_" + Selected + "_YanderePosY", PauseScreen.Yandere.transform.position.y);
@@ -114,6 +136,7 @@ public class SaveLoadMenuScript : MonoBehaviour
 			{
 				PlayerPrefs.SetInt("Profile_" + Profile + "_Slot_" + Selected + "_Weekday", 5);
 			}
+			PlayerPrefs.Save();
 			GrabScreenshot = false;
 		}
 		if (Input.GetButtonDown("A"))
@@ -146,8 +169,18 @@ public class SaveLoadMenuScript : MonoBehaviour
 				{
 					ConfirmWindow.SetActive(false);
 					PlayerPrefs.SetInt("SaveSlot", Selected);
-					PlayerPrefs.SetString("Profile_" + Profile + "_Slot_" + Selected + "_DateTime", DateTime.Now.ToString());
-					ScreenCapture.CaptureScreenshot(Application.streamingAssetsPath + "/SaveData/Profile_" + Profile + "/Slot_" + Selected + "/Thumbnail.png");
+					if (GameGlobals.Profile == 0) GameGlobals.Profile = 1;
+					Profile = GameGlobals.Profile;
+					string folder = SaveLoadScript.SlotDirectory(Profile, Selected);
+					try
+					{
+						Directory.CreateDirectory(folder);
+						ScreenCapture.CaptureScreenshot(Path.Combine(folder, "Thumbnail.png"));
+					}
+					catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
+					{
+						Debug.LogWarning("Could not capture save thumbnail: " + exception.Message);
+					}
 					PauseScreen.ScreenBlur.enabled = false;
 					UICamera.enabled = false;
 					GrabScreenshot = true;
@@ -172,11 +205,11 @@ public class SaveLoadMenuScript : MonoBehaviour
 			}
 			else if (PlayerPrefs.GetInt("Profile_" + Profile + "_Slot_" + Selected + "_Weekday") == 4)
 			{
-				DateGlobals.Weekday = DayOfWeek.Tuesday;
+				DateGlobals.Weekday = DayOfWeek.Thursday;
 			}
 			else if (PlayerPrefs.GetInt("Profile_" + Profile + "_Slot_" + Selected + "_Weekday") == 5)
 			{
-				DateGlobals.Weekday = DayOfWeek.Wednesday;
+				DateGlobals.Weekday = DayOfWeek.Friday;
 			}
 			Clock.PresentTime = PlayerPrefs.GetFloat("Profile_" + Profile + "_Slot_" + Selected + "_Time", Clock.PresentTime);
 			Clock.DayLabel.text = Clock.GetWeekdayText(DateGlobals.Weekday);
@@ -213,16 +246,17 @@ public class SaveLoadMenuScript : MonoBehaviour
 			if (PlayerPrefs.GetString("Profile_" + Profile + "_Slot_" + ID + "_DateTime") != string.Empty)
 			{
 				DataLabels[ID].text = PlayerPrefs.GetString("Profile_" + Profile + "_Slot_" + ID + "_DateTime");
-				string path = "file:///" + Application.streamingAssetsPath + "/SaveData/Profile_" + Profile + "/Slot_" + ID + "/Thumbnail.png";
-				WWW www = new WWW(path);
-				yield return www;
-				if (www.error == null)
+				string path = Path.Combine(SaveLoadScript.SlotDirectory(Profile, ID), "Thumbnail.png");
+				if (!File.Exists(path)) continue;
+				using (var request = UnityWebRequestTexture.GetTexture(new Uri(path).AbsoluteUri, true))
 				{
-					Thumbnails[ID].mainTexture = www.texture;
-				}
-				else
-				{
-					Debug.Log("Could not retrieve the thumbnail. Maybe it was deleted from Streaming Assets?");
+					yield return request.SendWebRequest();
+					if (request.result == UnityWebRequest.Result.Success)
+					{
+						if (loadedThumbnails[ID] != null) Destroy(loadedThumbnails[ID]);
+						loadedThumbnails[ID] = DownloadHandlerTexture.GetContent(request);
+						Thumbnails[ID].mainTexture = loadedThumbnails[ID];
+					}
 				}
 			}
 			else

@@ -255,6 +255,7 @@ public class MobileControls : MonoBehaviour
 	private static LowRepGameOverScript lowRepGameOver;
 	private static PauseScreenScript phone;
 	private static bool standaloneMenu;
+	private static bool homeScene, yanvania, miyuki, rhythm;
 	private static Camera safeAreaUiCamera;
 
 	private Vector2[] centers = new Vector2[Count];
@@ -313,12 +314,12 @@ public class MobileControls : MonoBehaviour
 
 	public static bool SprintEnabled
 	{
-		get { return sprintEnabled || (MobilePerformanceSettings.HoldToSprint && GameplayControlsVisible && held[5]); }
+		get { return sprintEnabled || (yanvania && held[5]) || (MobilePerformanceSettings.HoldToSprint && GameplayControlsVisible && held[5]); }
 	}
 
 	private static bool PhoneMenuOpen
 	{
-		get { return phone != null && phone.Show; }
+		get { return !rhythm && phone != null && phone.Show; }
 	}
 
 	private static bool TutorialOpen
@@ -358,7 +359,7 @@ public class MobileControls : MonoBehaviour
 			if (!active || PhoneMenuOpen) return false;
 			// Several interfaces (tapes, note writing, locker menus, photos)
 			// suspend simulation without using the phone or the dialogue state.
-			if (standaloneMenu || TutorialOpen || CutsceneSkipVisible ||
+			if (standaloneMenu || rhythm || TutorialOpen || CutsceneSkipVisible ||
 				(inGame && Time.timeScale <= SuspendedSimulationScale)) return true;
 			if (player == null) return false;
 			var police = player.Police;
@@ -433,6 +434,11 @@ public class MobileControls : MonoBehaviour
 
 	private static int IndexOf(string name)
 	{
+		if (yanvania)
+		{
+			if (name == "VaniaJump") return 0;
+			if (name == "VaniaAttack") return 2;
+		}
 		for (int i = 0; i < Count; i++)
 		{
 			if (Names[i] == name)
@@ -462,6 +468,7 @@ public class MobileControls : MonoBehaviour
 			fingers[i] = -1;
 		}
 		SceneManager.sceneLoaded += OnSceneLoaded;
+		SceneManager.sceneUnloaded += OnSceneUnloaded;
 		BuildCircle();
 		Layout();
 	}
@@ -471,6 +478,7 @@ public class MobileControls : MonoBehaviour
 		active = false;
 		if (circle != null) Destroy(circle);
 		SceneManager.sceneLoaded -= OnSceneLoaded;
+		SceneManager.sceneUnloaded -= OnSceneUnloaded;
 	}
 
 	private void OnApplicationFocus(bool focused)
@@ -487,16 +495,38 @@ public class MobileControls : MonoBehaviour
 		}
 	}
 
+	private void OnSceneUnloaded(Scene scene)
+	{
+		if (scene.name != "RhythmMinigameScene") return;
+		rhythm = false;
+		safeAreaUiCamera = null;
+		ReleaseAll();
+	}
+
 	private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
 	{
 		// Gameplay-only behaviour (camera drag, mouse masking) is on only when the
 		// player character exists in the scene.
+		if (mode == LoadSceneMode.Additive)
+		{
+			if (scene.name == "RhythmMinigameScene")
+			{
+				rhythm = true;
+				safeAreaUiCamera = null;
+				ReleaseAll();
+			}
+			return;
+		}
+		rhythm = scene.name == "RhythmMinigameScene";
+		homeScene = scene.name == "HomeScene" || scene.name == "LivingRoomScene";
+		yanvania = scene.name == "YanvaniaScene";
+		miyuki = scene.name == "MiyukiGameplayScene";
 		player = Object.FindObjectOfType<YandereScript>();
 		inGame = player != null;
 		tutorial = inGame && player.StudentManager != null ? player.StudentManager.TutorialWindow : null;
 		lowRepGameOver = inGame && player.Police != null ? player.Police.LowRepGameOver : null;
 		phone = inGame ? player.PauseScreen : Object.FindObjectOfType<PauseScreenScript>();
-		standaloneMenu = !inGame && Object.FindObjectOfType<InputManagerScript>() != null;
+		standaloneMenu = !inGame && scene.name != "LoadingScene";
 		safeAreaUiCamera = null;
 		sprintEnabled = false;
 		ReleaseAll();
@@ -580,6 +610,7 @@ public class MobileControls : MonoBehaviour
 
 	private static bool ButtonVisible(int i)
 	{
+		if (rhythm) return i <= 1 || (i >= DpadUp && i <= DpadRight);
 		if (MenuControlsVisible)
 		{
 			if (phone.Map != null && phone.Map.Show) return i == MapButton || i == 2 || i == 3;
@@ -588,7 +619,11 @@ public class MobileControls : MonoBehaviour
 		}
 		if (CutsceneSkipVisible) return i == 0;
 		if (TutorialOpen) return i <= 1;
-		if (SequenceControlsVisible) return i <= 3 || (i >= DpadUp && i <= DpadRight);
+		if (SequenceControlsVisible)
+		{
+			if ((homeScene || miyuki || yanvania) && (i == 5 || i == 7)) return true;
+			return i <= 3 || (i >= DpadUp && i <= DpadRight);
+		}
 		if (!GameplayControlsVisible) return false;
 		if (WeaponMenuOpen) return i <= 1 || i == Gear || (i >= DpadUp && i <= DpadRight);
 		if (i == Store) return StoreActionAvailable;
@@ -877,21 +912,24 @@ public class MobileControls : MonoBehaviour
 		switch (index)
 		{
 		case 0:
+			if (yanvania) return "JUMP";
+			if (miyuki) return "FIRE";
+			if (homeScene && !MenuControlsVisible) return "USE";
 			if (CutsceneSkipVisible) return "SKIP";
 			if (MenuControlsVisible) return "SELECT";
 			if (SequenceControlsVisible) return "OK";
 			return "USE";
 		case 1: return "BACK";
-		case 2: if (MenuControlsVisible || SequenceControlsVisible) return "X"; return "HIT";
+		case 2: if (yanvania) return "ATTACK"; if (MenuControlsVisible || SequenceControlsVisible) return "X"; return "HIT";
 		case 3: if (MenuControlsVisible || SequenceControlsVisible) return "Y"; return "ACT";
 		case 4:
 			if (MenuControlsVisible) return "RB";
 			return player != null && player.Aiming ? "PHOTO" : "LAUGH";
-		case 5: if (MenuControlsVisible) return "LB"; return "RUN";
+		case 5: if (miyuki) return "SLOW"; if (MenuControlsVisible) return "LB"; return "RUN";
 		case 6: return "SNEAK";
 		case 7:
 			if (MenuControlsVisible) return phone.MainMenu.activeInHierarchy && !phone.Quitting ? "CLOSE" : "BACK";
-			return "MENU";
+			return miyuki ? "PAUSE" : "MENU";
 		case 8: return "AIM";
 		case 9: return player != null && player.EquippedWeapon != null && player.EquippedWeapon.Concealable ? "STORE" : "DROP";
 		case 10: return "GEAR";

@@ -18,7 +18,9 @@ public class SceneLoader : MonoBehaviour
 
 	private void Start()
 	{
-		Shader.WarmupAllShaders();
+		// Android loads shader variants on demand. Warming the entire project
+		// synchronously here blocks both the loading animation and the main thread.
+		if (!Application.isMobilePlatform) Shader.WarmupAllShaders();
 		Time.timeScale = 1f;
 		if (!SchoolGlobals.SchoolAtmosphereSet)
 		{
@@ -34,10 +36,6 @@ public class SceneLoader : MonoBehaviour
 			DarkAnimation.SetActive(true);
 		}
 		StartCoroutine(LoadNewScene());
-	}
-
-	private void Update()
-	{
 	}
 
 	private IEnumerator LoadNewScene()
