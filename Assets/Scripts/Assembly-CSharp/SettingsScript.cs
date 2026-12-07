@@ -256,7 +256,7 @@ public class SettingsScript : MonoBehaviour
 			QualitySettings.antiAliasing = 0;
 			OptionGlobals.DisablePostAliasing = true;
 			OptionGlobals.DisableBloom = true;
-			OptionGlobals.LowDetailStudents = 1;
+			OptionGlobals.LowDetailStudents = Application.isMobilePlatform ? 0 : 1;
 			OptionGlobals.DrawDistance = 50;
 			OptionGlobals.DisableShadows = true;
 			OptionGlobals.DisableFarAnimations = 1;
