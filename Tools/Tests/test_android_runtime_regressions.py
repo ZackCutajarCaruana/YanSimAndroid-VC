@@ -28,7 +28,9 @@ class AndroidRegressions(unittest.TestCase):
         tape = script("TapePlayerScript")
         self.assertIn("Time.timeScale = 0.0001f;", tape)
         self.assertIn("inGame && Time.timeScale <= SuspendedSimulationScale", controls)
-        self.assertIn("if (SequenceControlsVisible) return i <= 3 || (i >= DpadUp && i <= DpadRight)", controls)
+        sequence = controls.split("if (SequenceControlsVisible)", 1)[1]
+        sequence = sequence.split("if (!GameplayControlsVisible)", 1)[0]
+        self.assertIn("return i <= 3 || (i >= DpadUp && i <= DpadRight);", sequence)
         tape_menu = script("TapePlayerMenuScript")
         self.assertIn('Input.GetButtonDown("B")', tape_menu)
         self.assertIn("InputManager.DPadRight", tape_menu)
