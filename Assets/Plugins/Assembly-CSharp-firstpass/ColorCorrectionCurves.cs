@@ -127,6 +127,8 @@ public class ColorCorrectionCurves : PostEffectsBase
 		}
 	}
 
+	// The exported project has no active OnRenderImage consumer for these LUTs.
+	// Keep the method for callers that explicitly need to prepare the textures.
 	public void UpdateTextures()
 	{
 		UpdateParameters();

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // FIXED BY TANOS [x]
@@ -2696,20 +2697,53 @@ public class StudentManagerScript : MonoBehaviour
 		}
 	}
 
+	private readonly Dictionary<Material, Color> sanityBaseColors = new Dictionary<Material, Color>();
+	private readonly List<Material> sanityMaterials = new List<Material>(4);
+	private static readonly int MainColorId = Shader.PropertyToID("_Color");
+
 	public void SetFaces(float alpha)
 	{
-		StudentScript[] students = Students;
-		foreach (StudentScript studentScript in students)
+		if (alpha <= 0f)
 		{
-			if (studentScript != null && studentScript.StudentID > 1)
+			foreach (var pair in sanityBaseColors)
 			{
-				studentScript.MyRenderer.materials[0].color = new Color(1f - alpha, 1f - alpha, 1f - alpha, 1f);
-				studentScript.MyRenderer.materials[1].color = new Color(1f - alpha, 1f - alpha, 1f - alpha, 1f);
-				studentScript.MyRenderer.materials[2].color = new Color(1f - alpha, 1f - alpha, 1f - alpha, 1f);
-				studentScript.Cosmetic.LeftEyeRenderer.material.color = new Color(1f - alpha, 1f - alpha, 1f - alpha, 1f);
-				studentScript.Cosmetic.RightEyeRenderer.material.color = new Color(1f - alpha, 1f - alpha, 1f - alpha, 1f);
-				studentScript.Cosmetic.HairRenderer.material.color = new Color(1f - alpha, 1f - alpha, 1f - alpha, 1f);
+				if (pair.Key != null && pair.Key.HasProperty(MainColorId))
+				{
+					pair.Key.SetColor(MainColorId, pair.Value);
+				}
 			}
+			sanityBaseColors.Clear();
+			return;
 		}
+
+		float brightness = 1f - Mathf.Clamp01(alpha);
+		foreach (StudentScript student in Students)
+		{
+			if (student == null || student.StudentID <= 1) continue;
+			TintSanityMaterials(student.MyRenderer, brightness, 3);
+			if (student.Cosmetic == null) continue;
+			TintSanityMaterials(student.Cosmetic.LeftEyeRenderer, brightness, 1);
+			TintSanityMaterials(student.Cosmetic.RightEyeRenderer, brightness, 1);
+			TintSanityMaterials(student.Cosmetic.HairRenderer, brightness, 1);
+		}
+	}
+
+	private void TintSanityMaterials(Renderer renderer, float brightness, int slotCount)
+	{
+		if (renderer == null) return;
+		renderer.GetMaterials(sanityMaterials);
+		for (int i = 0; i < Mathf.Min(slotCount, sanityMaterials.Count); i++)
+		{
+			Material material = sanityMaterials[i];
+			if (material == null || !material.HasProperty(MainColorId)) continue;
+			if (!sanityBaseColors.TryGetValue(material, out Color original))
+			{
+				original = material.GetColor(MainColorId);
+				sanityBaseColors.Add(material, original);
+			}
+			material.SetColor(MainColorId,
+				new Color(original.r * brightness, original.g * brightness, original.b * brightness, original.a));
+		}
+		sanityMaterials.Clear();
 	}
 }

@@ -29,16 +29,20 @@ public class InputManagerScript : MonoBehaviour
 
 	private void Update()
 	{
+		float dpadY = Input.GetAxis("DpadY");
+		float dpadX = Input.GetAxis("DpadX");
+		float vertical = Input.GetAxis("Vertical");
+		float horizontal = Input.GetAxis("Horizontal");
 		TappedUp = false;
 		TappedDown = false;
 		TappedRight = false;
 		TappedLeft = false;
-		if (Input.GetAxis("DpadY") > 0.5f)
+		if (dpadY > 0.5f)
 		{
 			TappedUp = !DPadUp;
 			DPadUp = true;
 		}
-		else if (Input.GetAxis("DpadY") < -0.5f)
+		else if (dpadY < -0.5f)
 		{
 			TappedDown = !DPadDown;
 			DPadDown = true;
@@ -50,12 +54,12 @@ public class InputManagerScript : MonoBehaviour
 		}
 		if (!Input.GetKey(KeyCode.W) && !Input.GetKey(KeyCode.S))
 		{
-			if (Input.GetAxis("Vertical") > 0.5f)
+			if (vertical > 0.5f)
 			{
 				TappedUp = !StickUp;
 				StickUp = !TappedDown;
 			}
-			else if (Input.GetAxis("Vertical") < -0.5f)
+			else if (vertical < -0.5f)
 			{
 				TappedDown = !StickDown;
 				StickDown = !TappedUp;
@@ -66,12 +70,12 @@ public class InputManagerScript : MonoBehaviour
 				StickDown = false;
 			}
 		}
-		if (Input.GetAxis("DpadX") > 0.5f)
+		if (dpadX > 0.5f)
 		{
 			TappedRight = !DPadRight;
 			DPadRight = true;
 		}
-		else if (Input.GetAxis("DpadX") < -0.5f)
+		else if (dpadX < -0.5f)
 		{
 			TappedLeft = !DPadLeft;
 			DPadLeft = true;
@@ -83,12 +87,12 @@ public class InputManagerScript : MonoBehaviour
 		}
 		if (!Input.GetKey(KeyCode.A) && !Input.GetKey(KeyCode.D))
 		{
-			if (Input.GetAxis("Horizontal") > 0.5f)
+			if (horizontal > 0.5f)
 			{
 				TappedRight = !StickRight;
 				StickRight = true;
 			}
-			else if (Input.GetAxis("Horizontal") < -0.5f)
+			else if (horizontal < -0.5f)
 			{
 				TappedLeft = !StickLeft;
 				StickLeft = true;
@@ -99,12 +103,12 @@ public class InputManagerScript : MonoBehaviour
 				StickLeft = false;
 			}
 		}
-		if (Input.GetAxis("Horizontal") < 0.5f && Input.GetAxis("Horizontal") > -0.5f && Input.GetAxis("DpadX") < 0.5f && Input.GetAxis("DpadX") > -0.5f)
+		if (horizontal < 0.5f && horizontal > -0.5f && dpadX < 0.5f && dpadX > -0.5f)
 		{
 			TappedRight = false;
 			TappedLeft = false;
 		}
-		if (Input.GetAxis("Vertical") < 0.5f && Input.GetAxis("Vertical") > -0.5f && Input.GetAxis("DpadY") < 0.5f && Input.GetAxis("DpadY") > -0.5f)
+		if (vertical < 0.5f && vertical > -0.5f && dpadY < 0.5f && dpadY > -0.5f)
 		{
 			TappedUp = false;
 			TappedDown = false;
