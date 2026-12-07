@@ -3673588,7 +3673588,7 @@ MonoBehaviour:
   GameOverSound: {fileID: 8300000, guid: 3975cb5f1d9cb794c9ab40564d563f7b, type: 3}
   ColorCorrections: []
   Watermark: {fileID: 143141}
-  Arial: {fileID: 0}
+  Arial: {fileID: 12800000, guid: 099fa86bab436aa44846572b07d41448, type: 3}
   Frame: 0
 --- !u!114 &143048
 MonoBehaviour:

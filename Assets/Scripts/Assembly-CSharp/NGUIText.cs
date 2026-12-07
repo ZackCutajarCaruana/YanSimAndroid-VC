@@ -234,10 +234,11 @@ public static class NGUIText
 			glyph.v1.x = mTempChar.maxX;
 			glyph.v0.y = (float)mTempChar.maxY - baseline;
 			glyph.v1.y = (float)mTempChar.minY - baseline;
-			glyph.u0 = mTempChar.uvTopLeft;
-			glyph.u1 = mTempChar.uvBottomLeft;
-			glyph.u2 = mTempChar.uvBottomRight;
-			glyph.u3 = mTempChar.uvTopRight;
+			// Print emits bottom-left, top-left, top-right, bottom-right.
+			glyph.u0 = mTempChar.uvBottomLeft;
+			glyph.u1 = mTempChar.uvTopLeft;
+			glyph.u2 = mTempChar.uvTopRight;
+			glyph.u3 = mTempChar.uvBottomRight;
 			glyph.advance = mTempChar.advance;
 			glyph.channel = 0;
 			glyph.v0.x = Mathf.Round(glyph.v0.x);
