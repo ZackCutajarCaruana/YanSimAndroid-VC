@@ -36,8 +36,8 @@ class CompatibilityAudit(unittest.TestCase):
         payload = source("SaveLoadScript")
         menu = source("SaveLoadMenuScript")
         self.assertIn("Application.isMobilePlatform ? Application.persistentDataPath", payload)
-        self.assertIn("Directory.CreateDirectory(Path.GetDirectoryName(SaveFilePath))", payload)
-        self.assertIn('Path.Combine(SlotDirectory(SaveProfile, SaveSlot),', payload)
+        self.assertIn("Directory.CreateDirectory(folder)", source("SaveSlotData"))
+        self.assertIn("string folder = SlotDirectory(profile, slot)", payload)
         self.assertIn('SaveLoadScript.SlotDirectory(Profile, Selected)', menu)
         self.assertIn('SaveLoadScript.SlotDirectory(Profile, ID)', menu)
         self.assertIn('SaveLoadScript.RelativeSlotDirectory(Profile, Selected)', menu)
@@ -64,7 +64,7 @@ class CompatibilityAudit(unittest.TestCase):
     def test_layout_and_camera_settings_are_saved_and_used(self):
         options = source("MobilePerformanceSettings")
         for pref in ("LeftHanded", "ButtonInset", "HorizontalLook", "VerticalLook",
-                     "LookSmoothing", "BatterySaver"):
+                     "LookSmoothing"):
             self.assertRegex(options, rf'PlayerPrefs.Get\w+\("Mobile\.{pref}"')
             self.assertRegex(options, rf'PlayerPrefs.Set\w+\("Mobile\.{pref}"')
         controls = source("MobileInput")
@@ -73,7 +73,27 @@ class CompatibilityAudit(unittest.TestCase):
         self.assertIn("delta.x * MobilePerformanceSettings.HorizontalLook", controls)
         self.assertIn("delta.y * MobilePerformanceSettings.VerticalLook", controls)
         self.assertIn("LookSmoothing(mouseSmoothingFactor)", source("RPG_Camera"))
-        self.assertIn("Application.targetFrameRate=batterySaver?30", options)
+        self.assertIn("FrameRateSettings.SetMobile(cap, batterySaver)", options)
+        self.assertIn("batterySaver = FrameRateSettings.BatterySaver", options)
+
+    def test_both_load_routes_validate_before_state_changes(self):
+        menu = source("SaveLoadMenuScript")
+        for apply in ("SaveLoadScript.PendingLoad = data", "StudentManager.ApplySaveSlot(data)"):
+            location = menu.index(apply)
+            self.assertRegex(menu[:location], r"if \(!TryReadSlot\(out var data\)\) return;\s*$")
+        adapter = source("SaveLoadScript")
+        self.assertIn("ReadLegacy(folder, LegacyPrefix(profile, slot), doorCount)", adapter)
+        self.assertIn('new GameObject("Save validation")', adapter)
+        self.assertIn("JsonUtility.FromJsonOverwrite(pair.Value.State, student)", adapter)
+        self.assertNotIn('PlayerPrefs.GetInt("LoadingSave")', source("ClockScript"))
+
+    def test_phone_settings_use_shared_frame_rate_owner(self):
+        self.assertIn("FrameRateSettings.Step(", source("SettingsScript"))
+        self.assertIn("FrameRateSettings.MobileLabels[FrameRateSettings.MobileIndex]", source("SettingsScript"))
+        self.assertIn("FrameRateSettings.Apply();", source("QualityManagerScript"))
+        writers = {path.stem for path in SCRIPTS.glob("*.cs")
+                   if re.search(r"Application\.targetFrameRate\s*=", path.read_text())}
+        self.assertEqual(writers, {"FrameRateSettings"})
 
     def test_support_capture_is_bounded_and_benchmark_needs_gameplay(self):
         capture = source("MobileSupportCapture")

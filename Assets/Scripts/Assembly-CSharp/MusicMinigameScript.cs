@@ -119,7 +119,7 @@ public class MusicMinigameScript : MonoBehaviour
 
 	private void Start()
 	{
-		Application.targetFrameRate = 60;
+		FrameRateSettings.ApplySequenceCap(60);
 		Time.timeScale = 1f;
 		Black.gameObject.SetActive(true);
 		GameOverScreen.SetActive(false);

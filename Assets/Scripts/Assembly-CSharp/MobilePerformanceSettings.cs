@@ -46,9 +46,7 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
     private Vector2 scroll;
     private int tab;
     private static readonly string[] tabs = { "Graphics", "Controls", "Support" };
-    private readonly int[] caps = {30,60,90,120,-1};
     private readonly string[] presets = {"Potato","Low","Balanced","High","Ultra","Custom"};
-    private readonly string[] limits = {"30","60","90","120","Display"};
     private readonly string[] samples = {"Off","2x","4x","8x"};
     private int originalWidth, originalHeight;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -72,7 +70,7 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
         scale = PlayerPrefs.GetFloat("Mobile.Scale",Mathf.Min(1f,720f/Mathf.Min(originalWidth,originalHeight)));
         distance = PlayerPrefs.GetFloat("Mobile.Distance",25);
         volume = PlayerPrefs.GetFloat("Mobile.Volume",1);
-        cap = Mathf.Clamp(PlayerPrefs.GetInt("Mobile.Cap",1),0,4);
+        cap = FrameRateSettings.MobileIndex;
         texture = Mathf.Clamp(PlayerPrefs.GetInt("Mobile.Texture",1),0,3);
         aa = Mathf.Clamp(PlayerPrefs.GetInt("Mobile.AA",0),0,3);
         shadows = Mathf.Clamp(PlayerPrefs.GetInt("Mobile.Shadows",0),0,2);
@@ -89,7 +87,7 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
         stickDeadzone = Mathf.Clamp(PlayerPrefs.GetFloat("Mobile.StickDeadzone", .15f), .05f, .35f);
         holdToSprint = PlayerPrefs.GetInt("Mobile.HoldToSprint", 0) != 0;
         leftHanded = PlayerPrefs.GetInt("Mobile.LeftHanded", 0) != 0;
-        batterySaver = PlayerPrefs.GetInt("Mobile.BatterySaver", 0) != 0;
+        batterySaver = FrameRateSettings.BatterySaver;
         buttonInset = Mathf.Clamp01(PlayerPrefs.GetFloat("Mobile.ButtonInset", 0f));
         horizontalLook = Mathf.Clamp(PlayerPrefs.GetFloat("Mobile.HorizontalLook", 1f), .5f, 2f);
         verticalLook = Mathf.Clamp(PlayerPrefs.GetFloat("Mobile.VerticalLook", 1f), .5f, 2f);
@@ -128,7 +126,12 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
             }
         }
     }
-    private IEnumerator ApplyAfterStart() { yield return null; if (saved) { Apply(); } }
+    private IEnumerator ApplyAfterStart()
+    {
+        yield return null;
+        FrameRateSettings.Apply();
+        if (saved) Apply();
+    }
     private void Update()
     {
         // This panel belongs to the in-game phone Settings page. Close it when
@@ -150,7 +153,6 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
     private void Apply()
     {
         QualitySettings.vSyncCount=0;
-        Application.targetFrameRate=batterySaver?30:cap==4?Mathf.Max(30,Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value)):caps[cap];
         QualitySettings.globalTextureMipmapLimit=texture;
         QualitySettings.antiAliasing=aa==0?0:1<<aa;
         QualitySettings.shadows=(ShadowQuality)shadows;
@@ -199,6 +201,7 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
     private void Save()
     {
         saved=true; PlayerPrefs.SetInt("Mobile.SettingsSaved",1);
+        FrameRateSettings.SetMobile(cap, batterySaver);
         Apply();
         ApplyGamePerformancePreset();
         ApplyResolution();
@@ -209,7 +212,6 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
         PlayerPrefs.SetFloat("Mobile.ControlsInset", controlsInset);
         PlayerPrefs.SetFloat("Mobile.ButtonInset", buttonInset);
         PlayerPrefs.SetInt("Mobile.LeftHanded", leftHanded ? 1 : 0);
-        PlayerPrefs.SetInt("Mobile.BatterySaver", batterySaver ? 1 : 0);
         PlayerPrefs.SetFloat("Mobile.HorizontalLook", horizontalLook);
         PlayerPrefs.SetFloat("Mobile.VerticalLook", verticalLook);
         PlayerPrefs.SetFloat("Mobile.LookSmoothing", lookSmoothing);
@@ -217,7 +219,7 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
         PlayerPrefs.SetFloat("Mobile.StickDeadzone", stickDeadzone);
         PlayerPrefs.SetInt("Mobile.HoldToSprint", holdToSprint ? 1 : 0);
         PlayerPrefs.SetFloat("Mobile.Scale",scale); PlayerPrefs.SetFloat("Mobile.Distance",distance); PlayerPrefs.SetFloat("Mobile.Volume",volume);
-        PlayerPrefs.SetInt("Mobile.Cap",cap); PlayerPrefs.SetInt("Mobile.Texture",texture); PlayerPrefs.SetInt("Mobile.AA",aa); PlayerPrefs.SetInt("Mobile.Shadows",shadows); PlayerPrefs.SetInt("Mobile.Preset",preset);
+        PlayerPrefs.SetInt("Mobile.Texture",texture); PlayerPrefs.SetInt("Mobile.AA",aa); PlayerPrefs.SetInt("Mobile.Shadows",shadows); PlayerPrefs.SetInt("Mobile.Preset",preset);
         PlayerPrefs.SetInt("Mobile.FPS",showFps?1:0); PlayerPrefs.SetInt("Mobile.Memory",showMemory?1:0);
         PlayerPrefs.SetInt("Mobile.FrameTimes",showFrameTimes?1:0);
         PlayerPrefs.SetInt("Mobile.FPSPosition",fpsPosition); PlayerPrefs.SetFloat("Mobile.FPSSize",fpsSize); PlayerPrefs.Save();
@@ -242,6 +244,8 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
             open = !open;
             if (open)
             {
+                cap = FrameRateSettings.MobileIndex;
+                batterySaver = FrameRateSettings.BatterySaver;
                 drawDistance = Mathf.Clamp(OptionGlobals.DrawDistance, 10, 350);
                 disableBloom = OptionGlobals.DisableBloom;
                 disablePostAliasing = OptionGlobals.DisablePostAliasing;
@@ -288,7 +292,7 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
         GUILayout.Label("Render resolution: "+Mathf.RoundToInt(scale*100)+"%");
         float newScale=GUILayout.HorizontalSlider(scale,.5f,1f); if(!Mathf.Approximately(newScale,scale))preset=5; scale=newScale;
         batterySaver = GUILayout.Toggle(batterySaver, "Battery saver (30 FPS cap)");
-        GUILayout.Label("FPS limit"); cap=GUILayout.SelectionGrid(cap,limits,5,GUILayout.Height(32));
+        GUILayout.Label("FPS limit"); cap=GUILayout.SelectionGrid(cap,FrameRateSettings.MobileLabels,5,GUILayout.Height(32));
         GUILayout.Label("Texture quality"); texture=GUILayout.SelectionGrid(texture,new[]{"Full","Half","Quarter","Eighth"},4,GUILayout.Height(32));
         GUILayout.Label("Anti-aliasing"); aa=GUILayout.SelectionGrid(aa,samples,4,GUILayout.Height(32));
         GUILayout.Label("Shadows"); shadows=GUILayout.SelectionGrid(shadows,new[]{"Off","Hard","Soft"},3,GUILayout.Height(32));

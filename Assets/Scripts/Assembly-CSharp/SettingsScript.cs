@@ -50,6 +50,7 @@ public class SettingsScript : MonoBehaviour
 
 	private void Update()
 	{
+		if (MobilePerformanceSettings.IsOpen) return;
 		if (Input.GetKeyDown(KeyCode.Space))
 		{
 			OptionGlobals.DepthOfField = !OptionGlobals.DepthOfField;
@@ -208,16 +209,11 @@ public class SettingsScript : MonoBehaviour
 		}
 		else if (Selected == 11)
 		{
-			if (InputManager.TappedRight)
+			if (InputManager.TappedRight || InputManager.TappedLeft)
 			{
-				OptionGlobals.FPSIndex++;
+				FrameRateSettings.Step(InputManager.TappedRight ? 1 : -1);
+				UpdateText();
 			}
-			else if (InputManager.TappedLeft)
-			{
-				OptionGlobals.FPSIndex--;
-			}
-			QualityManager.UpdateFPSIndex();
-			UpdateText();
 		}
 		else if (Selected == 12)
 		{
@@ -361,7 +357,9 @@ public class SettingsScript : MonoBehaviour
 		{
 			ParticleLabel.text = "None";
 		}
-		FPSCapLabel.text = QualityManagerScript.FPSStrings[OptionGlobals.FPSIndex];
+		FPSCapLabel.text = Application.isMobilePlatform
+			? FrameRateSettings.MobileLabels[FrameRateSettings.MobileIndex] + (FrameRateSettings.BatterySaver ? " (Saver: 30)" : "")
+			: QualityManagerScript.FPSStrings[OptionGlobals.FPSIndex];
 		OutlinesLabel.text = ((!OptionGlobals.DisableOutlines) ? "On" : "Off");
 		AliasingLabel.text = QualitySettings.antiAliasing + "x";
 		PostAliasingLabel.text = ((!OptionGlobals.DisablePostAliasing) ? "On" : "Off");

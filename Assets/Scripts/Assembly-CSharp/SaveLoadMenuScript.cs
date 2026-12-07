@@ -41,6 +41,8 @@ public class SaveLoadMenuScript : MonoBehaviour
 
 	public bool GrabScreenshot;
 
+	private bool showingError;
+
 	public bool Loading;
 
 	public bool Saving;
@@ -65,6 +67,15 @@ public class SaveLoadMenuScript : MonoBehaviour
 
 	public void Update()
 	{
+		if (showingError && ConfirmWindow.activeInHierarchy)
+		{
+			if (Input.GetButtonDown("A") || Input.GetButtonDown("B"))
+			{
+				showingError = false;
+				ConfirmWindow.SetActive(false);
+			}
+			return;
+		}
 		if (!GrabScreenshot && !ConfirmWindow.activeInHierarchy)
 		{
 			if (InputManager.TappedUp)
@@ -90,54 +101,11 @@ public class SaveLoadMenuScript : MonoBehaviour
 		}
 		if (GrabScreenshot)
 		{
-			if (GameGlobals.Profile == 0)
-			{
-				GameGlobals.Profile = 1;
-				Profile = 1;
-			}
 			PauseScreen.ScreenBlur.enabled = true;
 			UICamera.enabled = true;
-			try
-			{
-				StudentManager.Save();
-			}
-			catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
-			{
-				Debug.LogError("Could not save this slot: " + exception.Message);
-				GrabScreenshot = false;
-				return;
-			}
-			PlayerPrefs.SetString("Profile_" + Profile + "_Slot_" + Selected + "_DateTime", DateTime.Now.ToString());
-			StartCoroutine(GetThumbnails());
-			PlayerPrefs.SetFloat("Profile_" + Profile + "_Slot_" + Selected + "_YanderePosX", PauseScreen.Yandere.transform.position.x);
-			PlayerPrefs.SetFloat("Profile_" + Profile + "_Slot_" + Selected + "_YanderePosY", PauseScreen.Yandere.transform.position.y);
-			PlayerPrefs.SetFloat("Profile_" + Profile + "_Slot_" + Selected + "_YanderePosZ", PauseScreen.Yandere.transform.position.z);
-			PlayerPrefs.SetFloat("Profile_" + Profile + "_Slot_" + Selected + "_YandereRotX", PauseScreen.Yandere.transform.eulerAngles.x);
-			PlayerPrefs.SetFloat("Profile_" + Profile + "_Slot_" + Selected + "_YandereRotY", PauseScreen.Yandere.transform.eulerAngles.y);
-			PlayerPrefs.SetFloat("Profile_" + Profile + "_Slot_" + Selected + "_YandereRotZ", PauseScreen.Yandere.transform.eulerAngles.z);
-			PlayerPrefs.SetFloat("Profile_" + Profile + "_Slot_" + Selected + "_Time", Clock.PresentTime);
-			if (DateGlobals.Weekday == DayOfWeek.Monday)
-			{
-				PlayerPrefs.SetInt("Profile_" + Profile + "_Slot_" + Selected + "_Weekday", 1);
-			}
-			else if (DateGlobals.Weekday == DayOfWeek.Tuesday)
-			{
-				PlayerPrefs.SetInt("Profile_" + Profile + "_Slot_" + Selected + "_Weekday", 2);
-			}
-			else if (DateGlobals.Weekday == DayOfWeek.Wednesday)
-			{
-				PlayerPrefs.SetInt("Profile_" + Profile + "_Slot_" + Selected + "_Weekday", 3);
-			}
-			else if (DateGlobals.Weekday == DayOfWeek.Thursday)
-			{
-				PlayerPrefs.SetInt("Profile_" + Profile + "_Slot_" + Selected + "_Weekday", 4);
-			}
-			else if (DateGlobals.Weekday == DayOfWeek.Friday)
-			{
-				PlayerPrefs.SetInt("Profile_" + Profile + "_Slot_" + Selected + "_Weekday", 5);
-			}
-			PlayerPrefs.Save();
 			GrabScreenshot = false;
+			StartCoroutine(GetThumbnails());
+			return;
 		}
 		if (Input.GetButtonDown("A"))
 		{
@@ -152,9 +120,10 @@ public class SaveLoadMenuScript : MonoBehaviour
 					}
 					else if (DataLabels[Selected].text != "No Data")
 					{
-						PlayerPrefs.SetInt("LoadingSave", 1);
-						PlayerPrefs.SetInt("SaveSlot", Selected);
+						if (!TryReadSlot(out var data)) return;
+						SaveLoadScript.PendingLoad = data;
 						SceneManager.LoadScene("LoadingScene");
+						return;
 					}
 				}
 			}
@@ -168,54 +137,15 @@ public class SaveLoadMenuScript : MonoBehaviour
 				else
 				{
 					ConfirmWindow.SetActive(false);
-					PlayerPrefs.SetInt("SaveSlot", Selected);
-					if (GameGlobals.Profile == 0) GameGlobals.Profile = 1;
-					Profile = GameGlobals.Profile;
-					string folder = SaveLoadScript.SlotDirectory(Profile, Selected);
-					try
-					{
-						Directory.CreateDirectory(folder);
-						// Unity appends screenshot names to persistentDataPath on mobile.
-						string captureFolder = Application.isMobilePlatform
-							? SaveLoadScript.RelativeSlotDirectory(Profile, Selected) : folder;
-						ScreenCapture.CaptureScreenshot(Path.Combine(captureFolder, "Thumbnail.png"));
-					}
-					catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
-					{
-						Debug.LogWarning("Could not capture save thumbnail: " + exception.Message);
-					}
-					PauseScreen.ScreenBlur.enabled = false;
-					UICamera.enabled = false;
-					GrabScreenshot = true;
+					SaveSelectedSlot();
+					return;
 				}
 			}
 		}
 		if (Loading && Input.GetButtonDown("X") && DataLabels[Selected].text != "No Data")
 		{
-			PlayerPrefs.SetInt("SaveSlot", Selected);
-			StudentManager.Load();
-			if (PlayerPrefs.GetInt("Profile_" + Profile + "_Slot_" + Selected + "_Weekday") == 1)
-			{
-				DateGlobals.Weekday = DayOfWeek.Monday;
-			}
-			else if (PlayerPrefs.GetInt("Profile_" + Profile + "_Slot_" + Selected + "_Weekday") == 2)
-			{
-				DateGlobals.Weekday = DayOfWeek.Tuesday;
-			}
-			else if (PlayerPrefs.GetInt("Profile_" + Profile + "_Slot_" + Selected + "_Weekday") == 3)
-			{
-				DateGlobals.Weekday = DayOfWeek.Wednesday;
-			}
-			else if (PlayerPrefs.GetInt("Profile_" + Profile + "_Slot_" + Selected + "_Weekday") == 4)
-			{
-				DateGlobals.Weekday = DayOfWeek.Thursday;
-			}
-			else if (PlayerPrefs.GetInt("Profile_" + Profile + "_Slot_" + Selected + "_Weekday") == 5)
-			{
-				DateGlobals.Weekday = DayOfWeek.Friday;
-			}
-			Clock.PresentTime = PlayerPrefs.GetFloat("Profile_" + Profile + "_Slot_" + Selected + "_Time", Clock.PresentTime);
-			Clock.DayLabel.text = Clock.GetWeekdayText(DateGlobals.Weekday);
+			if (!TryReadSlot(out var data)) return;
+			StudentManager.ApplySaveSlot(data);
 			PauseScreen.MainMenu.SetActive(true);
 			PauseScreen.Sideways = false;
 			PauseScreen.PressedB = true;
@@ -242,14 +172,80 @@ public class SaveLoadMenuScript : MonoBehaviour
 		}
 	}
 
+	private bool TryReadSlot(out SaveSlotData data)
+	{
+		try
+		{
+			data = SaveLoadScript.ReadSlot(Profile, Selected, StudentManager.Doors.Length);
+			return true;
+		}
+		catch (Exception exception) when (IsSlotError(exception))
+		{
+			ShowSlotError("This slot could not be loaded.", exception);
+			data = null;
+			return false;
+		}
+	}
+
+	private void SaveSelectedSlot()
+	{
+		string folder = SaveLoadScript.SlotDirectory(Profile, Selected);
+		string path;
+		try
+		{
+			path = StudentManager.CaptureSaveSlot().Commit(folder);
+		}
+		catch (Exception exception) when (IsSlotError(exception))
+		{
+			ShowSlotError("Save failed. The previous save was kept.", exception);
+			return;
+		}
+
+		PauseScreen.ScreenBlur.enabled = false;
+		UICamera.enabled = false;
+		GrabScreenshot = true;
+		try
+		{
+			// Unity appends screenshot names to persistentDataPath on mobile.
+			string captureFolder = Application.isMobilePlatform
+				? SaveLoadScript.RelativeSlotDirectory(Profile, Selected) : folder;
+			ScreenCapture.CaptureScreenshot(Path.Combine(captureFolder, SaveSlotData.ThumbnailName(path)));
+		}
+		catch (Exception exception) when (IsSlotError(exception))
+		{
+			Debug.LogWarning("Could not capture save thumbnail: " + exception.Message);
+		}
+	}
+
+	private static bool IsSlotError(Exception exception) => exception is IOException || exception is InvalidDataException ||
+		exception is UnauthorizedAccessException || exception is ArgumentException ||
+		exception is OverflowException || exception is Newtonsoft.Json.JsonException;
+
+	private void ShowSlotError(string message, Exception exception)
+	{
+		Debug.LogError(message + " " + exception.Message);
+		AreYouSureLabel.text = message;
+		showingError = true;
+		ConfirmWindow.SetActive(true);
+	}
+
 	public IEnumerator GetThumbnails()
 	{
 		for (int ID = 1; ID < 11; ID++)
 		{
-			if (PlayerPrefs.GetString("Profile_" + Profile + "_Slot_" + ID + "_DateTime") != string.Empty)
+			string folder = SaveLoadScript.SlotDirectory(Profile, ID);
+			string latest = null;
+			try { latest = SaveSlotData.Latest(folder); }
+			catch (Exception exception) when (IsSlotError(exception))
 			{
-				DataLabels[ID].text = PlayerPrefs.GetString("Profile_" + Profile + "_Slot_" + ID + "_DateTime");
-				string path = Path.Combine(SaveLoadScript.SlotDirectory(Profile, ID), "Thumbnail.png");
+				Debug.LogWarning("Could not list save slot: " + exception.Message);
+			}
+			string date = latest == null ? PlayerPrefs.GetString(SaveLoadScript.LegacyPrefix(Profile, ID) + "_DateTime")
+				: SaveSlotData.SavedAt(latest).ToString();
+			if (!string.IsNullOrEmpty(date))
+			{
+				DataLabels[ID].text = date;
+				string path = Path.Combine(folder, latest == null ? "Thumbnail.png" : SaveSlotData.ThumbnailName(latest));
 				if (!File.Exists(path))
 				{
 					ClearThumbnail(ID);

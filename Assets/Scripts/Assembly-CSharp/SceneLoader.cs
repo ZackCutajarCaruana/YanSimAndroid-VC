@@ -44,6 +44,7 @@ public class SceneLoader : MonoBehaviour
 		yield return JsonDataLoader.WaitForPreload();
 		if (!JsonDataLoader.CanLoadSchool)
 		{
+			SaveLoadScript.PendingLoad = null;
 			Debug.LogError("SceneLoader: required JSON unavailable. " + JsonDataLoader.FailureDetails);
 			if (loadingText != null) loadingText.text = "School data could not be loaded.";
 			if (crashText != null) crashText.text = "Press Back to return to the title screen.";

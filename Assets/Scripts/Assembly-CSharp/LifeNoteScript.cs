@@ -51,7 +51,7 @@ public class LifeNoteScript : MonoBehaviour
 
 	private void Start()
 	{
-		Application.targetFrameRate = 60;
+		FrameRateSettings.ApplySequenceCap(60);
 		Label.text = Lines[ID];
 		Controls.SetActive(false);
 		Label.gameObject.SetActive(false);

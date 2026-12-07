@@ -1,5 +1,12 @@
 # Codex Progress
 
+## 2026-12-07 — Save integrity and FPS follow-up from `4d257389`
+
+- School slots now stage a single versioned and checksummed snapshot with student state, transforms, doors and clock data. The writer flushes the temporary file and publishes it with a rename in the same directory. It retains the prior generation. Thumbnails are written separately after commit.
+- Both load actions validate the entire slot before switching scenes or applying data. Legacy student files and PlayerPrefs keys remain readable. Validation checks the student identities and transforms and preflights Unity deserialization on an inactive component. Session-specific Unity object IDs are discarded so the destination scene keeps its object references. A rejected slot leaves gameplay and the saved files intact.
+- Both Android FPS menus share the saved mobile cap and battery saver. The existing mobile cap takes precedence during migration. The old profile cap supplies the default when no mobile cap has been saved. Legacy scene-specific desktop caps still apply on desktop.
+- Host regression tests exercise failed publication, truncated or malformed records, legacy slot reads and both FPS write paths. The Unity Android-reference C# compilation covers both assemblies. Device-level checks still need to cover save interruption on Android, the legacy slot round trip, and the two menu displays.
+
 ## 2026-12-07 — Strict QA review from `ebe11247`
 
 Reviewed the clean, fetched fix branch and the four commits from `0b70a47` through `ebe11247`. This is a source review and Android-reference C# compilation, not a device or Unity shader-import result. Severity reflects potential impact; uncertain behaviour is explicitly labelled. Only the two confirmed, local save-menu defects below were changed.

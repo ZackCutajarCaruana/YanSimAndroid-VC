@@ -121,7 +121,7 @@ public class WalkToSchoolManagerScript : MonoBehaviour
 
 	private void Start()
 	{
-		Application.targetFrameRate = 60;
+		FrameRateSettings.ApplySequenceCap(60);
 		if (SchoolGlobals.SchoolAtmosphere < 0.5f || GameGlobals.LoveSick)
 		{
 			Darkness.color = new Color(0f, 0f, 0f, 1f);

@@ -100,34 +100,8 @@ public class ClockScript : MonoBehaviour
 		RenderSettings.ambientLight = new Color(0.75f, 0.75f, 0.75f);
 		PeriodLabel.text = "BEFORE CLASS";
 		PresentTime = StartHour * 60f;
-		if (PlayerPrefs.GetInt("LoadingSave") == 1)
-		{
-			int profile = GameGlobals.Profile;
-			int @int = PlayerPrefs.GetInt("SaveSlot");
-			Debug.Log("Loading time! Profile_" + profile + "_Slot_" + @int + "_Time is " + PlayerPrefs.GetFloat("Profile_" + profile + "_Slot_" + @int + "_Time"));
-			PresentTime = PlayerPrefs.GetFloat("Profile_" + profile + "_Slot_" + @int + "_Time");
-			Weekday = PlayerPrefs.GetInt("Profile_" + profile + "_Slot_" + @int + "_Weekday");
-			if (Weekday == 1)
-			{
-				DateGlobals.Weekday = DayOfWeek.Monday;
-			}
-			else if (Weekday == 2)
-			{
-				DateGlobals.Weekday = DayOfWeek.Tuesday;
-			}
-			else if (Weekday == 3)
-			{
-				DateGlobals.Weekday = DayOfWeek.Wednesday;
-			}
-			else if (Weekday == 4)
-			{
-				DateGlobals.Weekday = DayOfWeek.Thursday;
-			}
-			else if (Weekday == 5)
-			{
-				DateGlobals.Weekday = DayOfWeek.Friday;
-			}
-		}
+		if (SaveLoadScript.PendingLoad != null)
+			RestoreSlotTime(SaveLoadScript.PendingLoad);
 		if (DateGlobals.Weekday == DayOfWeek.Sunday)
 		{
 			DateGlobals.Weekday = DayOfWeek.Monday;
@@ -382,6 +356,13 @@ public class ClockScript : MonoBehaviour
 			Yandere.CharacterAnimation.CrossFade(Yandere.IdleAnim);
 			Yandere.CanMoveTimer = 0.5f;
 		}
+	}
+
+	internal void RestoreSlotTime(SaveSlotData data)
+	{
+		PresentTime = data.Time;
+		if (data.Weekday != 0) DateGlobals.Weekday = (DayOfWeek)data.Weekday;
+		DayLabel.text = GetWeekdayText(DateGlobals.Weekday);
 	}
 
 	public string GetWeekdayText(DayOfWeek weekday)

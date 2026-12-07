@@ -822,10 +822,11 @@ public class StudentManagerScript : MonoBehaviour
 				}
 				Yandere.GloveAttacher.newRenderer.enabled = false;
 				UpdateAprons();
-				if (PlayerPrefs.GetInt("LoadingSave") == 1)
+				if (SaveLoadScript.PendingLoad != null)
 				{
-					Load();
-					PlayerPrefs.SetInt("LoadingSave", 0);
+					SaveSlotData data = SaveLoadScript.PendingLoad;
+					SaveLoadScript.PendingLoad = null;
+					ApplySaveSlot(data);
 				}
 				if (!YandereLate && StudentGlobals.MemorialStudents > 0)
 				{
@@ -2593,65 +2594,47 @@ public class StudentManagerScript : MonoBehaviour
 		Student.DrinkingFountain.Occupied = true;
 	}
 
-	public void Save()
+	internal SaveSlotData CaptureSaveSlot()
 	{
-		for (ID = 1; ID < 101; ID++)
+		var data = new SaveSlotData
 		{
-			if (Students[ID] != null)
-			{
-				Students[ID].SaveLoad.SaveData();
-			}
-		}
-		int profile = GameGlobals.Profile;
-		int @int = PlayerPrefs.GetInt("SaveSlot");
-		DoorScript[] doors = Doors;
-		foreach (DoorScript doorScript in doors)
+			PlayerPosition = SaveLoadScript.Pack(Yandere.transform.position),
+			PlayerRotation = SaveLoadScript.Pack(Yandere.transform.eulerAngles),
+			Time = Clock.PresentTime,
+			Weekday = (int)DateGlobals.Weekday
+		};
+		for (int i = 1; i < Students.Length && i <= 100; i++)
 		{
-			if (doorScript != null)
-			{
-				if (doorScript.Open)
-				{
-					PlayerPrefs.SetInt("Profile_" + profile + "_Slot_" + @int + "_Door" + doorScript.DoorID + "_Open", 1);
-				}
-				else
-				{
-					PlayerPrefs.SetInt("Profile_" + profile + "_Slot_" + @int + "_Door" + doorScript.DoorID + "_Open", 0);
-				}
-			}
+			StudentScript student = Students[i];
+			if (student != null) data.Students.Add(student.StudentID, student.SaveLoad.Capture());
 		}
+		foreach (DoorScript door in Doors)
+		{
+			if (door != null) data.Doors[door.DoorID] = door.Open;
+		}
+		return data;
 	}
 
-	public void Load()
+	internal void ApplySaveSlot(SaveSlotData data)
 	{
-		for (ID = 1; ID < 101; ID++)
+		for (int i = 1; i < Students.Length && i <= 100; i++)
 		{
-			if (Students[ID] != null)
-			{
-				Students[ID].SaveLoad.LoadData();
-			}
+			StudentScript student = Students[i];
+			if (student != null && data.Students.TryGetValue(student.StudentID, out var record))
+				student.SaveLoad.Restore(record);
 		}
-		int profile = GameGlobals.Profile;
-		int @int = PlayerPrefs.GetInt("SaveSlot");
-		Yandere.transform.position = new Vector3(PlayerPrefs.GetFloat("Profile_" + profile + "_Slot_" + @int + "_YanderePosX"), PlayerPrefs.GetFloat("Profile_" + profile + "_Slot_" + @int + "_YanderePosY"), PlayerPrefs.GetFloat("Profile_" + profile + "_Slot_" + @int + "_YanderePosZ"));
-		Yandere.transform.eulerAngles = new Vector3(PlayerPrefs.GetFloat("Profile_" + profile + "_Slot_" + @int + "_YandereRotX"), PlayerPrefs.GetFloat("Profile_" + profile + "_Slot_" + @int + "_YandereRotY"), PlayerPrefs.GetFloat("Profile_" + profile + "_Slot_" + @int + "_YandereRotZ"));
+		Yandere.transform.SetPositionAndRotation(SaveLoadScript.Unpack(data.PlayerPosition),
+			Quaternion.Euler(SaveLoadScript.Unpack(data.PlayerRotation)));
 		Yandere.FixCamera();
 		Physics.SyncTransforms();
-		DoorScript[] doors = Doors;
-		foreach (DoorScript doorScript in doors)
+		foreach (DoorScript door in Doors)
 		{
-			if (doorScript != null)
-			{
-				if (PlayerPrefs.GetInt("Profile_" + profile + "_Slot_" + @int + "_Door" + doorScript.DoorID + "_Open") == 1)
-				{
-					doorScript.Open = true;
-					doorScript.OpenDoor();
-				}
-				else
-				{
-					doorScript.Open = false;
-				}
-			}
+			if (door == null) continue;
+			bool open = data.Doors.TryGetValue(door.DoorID, out bool savedOpen) && savedOpen;
+			if (open && !door.Open) door.OpenDoor();
+			else if (!open && door.Open) door.CloseDoor();
 		}
+		Clock.RestoreSlotTime(data);
 	}
 
 	public void UpdateBlood()

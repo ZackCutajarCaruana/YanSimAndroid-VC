@@ -55,8 +55,6 @@ public class QualityManagerScript : MonoBehaviour
 
 	public bool RimLightActive;
 
-	private static readonly int[] FPSValues = new int[4] { 2147483647, 30, 60, 120 };
-
 	public static readonly string[] FPSStrings = new string[4] { "Unlimited", "30", "60", "120" };
 
 	public void Start()
@@ -403,15 +401,7 @@ public class QualityManagerScript : MonoBehaviour
 
 	public void UpdateFPSIndex()
 	{
-		if (OptionGlobals.FPSIndex < 0)
-		{
-			OptionGlobals.FPSIndex = FPSValues.Length - 1;
-		}
-		else if (OptionGlobals.FPSIndex >= FPSValues.Length)
-		{
-			OptionGlobals.FPSIndex = 0;
-		}
-		Application.targetFrameRate = FPSValues[OptionGlobals.FPSIndex];
+		FrameRateSettings.Apply();
 	}
 
 	public void ToggleExperiment()
