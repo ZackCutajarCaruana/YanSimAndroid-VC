@@ -101,6 +101,22 @@ class AndroidRegressions(unittest.TestCase):
         for i in range(3):
             self.assertGreater(centers[i + 1] - centers[i], 1.2 * (radii[i] + radii[i + 1]))
 
+    def test_disabled_blur_still_writes_destination(self):
+        blur = (ROOT / "Assets/Plugins/Assembly-CSharp-firstpass/Blur.cs").read_text()
+        render = blur.split("private void OnRenderImage", 1)[1]
+        uncommented = re.sub(r"//[^\n]*", "", render)
+        self.assertIn("Graphics.Blit(source, destination);", uncommented)
+        self.assertIn("ScreenBlur.enabled = true;", script("PauseScreenScript"))
+
+    def test_support_captures_nearby_student_materials_only_on_request(self):
+        capture = script("MobileSupportCapture")
+        self.assertEqual(capture.count("AppendStudentMaterials(report);"), 1)
+        self.assertIn("renderer.GetSharedMaterials(materials)", capture)
+        self.assertIn("material.GetColor(colorId)", capture)
+        self.assertIn("material.GetTexture(textureId)", capture)
+        self.assertIn("shader.isSupported", capture)
+        self.assertIn("if (++sampled >= 8) break;", capture)
+
     def test_hallucination_uses_transparent_material_and_releases(self):
         material = (ROOT / "Assets/Material/HallucinationBlack.mat").read_text()
         shader_path = ROOT / "Assets/Shader/HallucinationSilhouette.shader"
