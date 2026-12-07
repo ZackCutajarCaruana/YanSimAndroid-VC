@@ -325,9 +325,11 @@ public class MobileControls : MonoBehaviour
 		get { return tutorial != null && tutorial.Show; }
 	}
 
+	private const float SuspendedSimulationScale = 0.1f;
+
 	private static bool GameplayControlsVisible
 	{
-		get { return active && inGame && Time.timeScale > 0.1f && !PhoneMenuOpen && !SequenceControlsVisible && !LowRepCutsceneActive; }
+		get { return active && inGame && !PhoneMenuOpen && !SequenceControlsVisible && !LowRepCutsceneActive; }
 	}
 
 	private static bool LowRepCutsceneActive
@@ -351,7 +353,10 @@ public class MobileControls : MonoBehaviour
 		get
 		{
 			if (!active || PhoneMenuOpen) return false;
-			if (standaloneMenu || TutorialOpen || CutsceneSkipVisible) return true;
+			// Several interfaces (tapes, note writing, locker menus, photos)
+			// suspend simulation without using the phone or the dialogue state.
+			if (standaloneMenu || TutorialOpen || CutsceneSkipVisible ||
+				(inGame && Time.timeScale <= SuspendedSimulationScale)) return true;
 			if (player == null) return false;
 			var police = player.Police;
 			return (phone != null && phone.MissionMode != null && phone.MissionMode.Phase == 4) ||
@@ -578,7 +583,7 @@ public class MobileControls : MonoBehaviour
 		}
 		if (CutsceneSkipVisible) return i == 0;
 		if (TutorialOpen) return i <= 1;
-		if (SequenceControlsVisible) return i <= 3;
+		if (SequenceControlsVisible) return i <= 3 || (i >= DpadUp && i <= DpadRight);
 		if (!GameplayControlsVisible) return false;
 		if (WeaponMenuOpen) return i <= 1 || i == Gear || (i >= DpadUp && i <= DpadRight);
 		if (i == Store) return StoreActionAvailable;
@@ -870,7 +875,9 @@ public class MobileControls : MonoBehaviour
 		case 1: return "BACK";
 		case 2: if (MenuControlsVisible || SequenceControlsVisible) return "X"; return "HIT";
 		case 3: if (MenuControlsVisible || SequenceControlsVisible) return "Y"; return "ACT";
-		case 4: if (MenuControlsVisible) return "RB"; return "ITEM";
+		case 4:
+			if (MenuControlsVisible) return "RB";
+			return player != null && player.Aiming ? "PHOTO" : "LAUGH";
 		case 5: if (MenuControlsVisible) return "LB"; return "RUN";
 		case 6: return "SNEAK";
 		case 7:
