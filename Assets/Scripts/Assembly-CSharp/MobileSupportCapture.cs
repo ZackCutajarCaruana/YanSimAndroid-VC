@@ -177,7 +177,7 @@ internal static class MobileSupportCapture
         var player = UnityEngine.Object.FindObjectOfType<YandereScript>();
         if (player == null) return;
         report.AppendLine($"Player sanity: {player.Sanity:F1}; time scale: {Time.timeScale:F4}");
-        report.AppendLine($"Student LOD setting: {OptionGlobals.LowDetailStudents * 10} m (0 = off); active threshold: {player.StudentManager.LowDetailThreshold} m");
+        report.AppendLine($"Student LOD setting: {OptionGlobals.LowDetailStudents * 10} m (0 = off); active threshold: {player.StudentManager?.LowDetailThreshold ?? -1} m");
         report.AppendLine("Nearest 8 active student body renderers (shader, tint and texture):");
         var students = new List<StudentScript>(UnityEngine.Object.FindObjectsOfType<StudentScript>());
         Vector3 position = player.transform.position;
