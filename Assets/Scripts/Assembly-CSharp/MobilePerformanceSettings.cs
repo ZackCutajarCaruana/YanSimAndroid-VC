@@ -179,7 +179,8 @@ public sealed class MobilePerformanceSettings : MonoBehaviour
         OptionGlobals.DisablePostAliasing = disablePostAliasing;
         if (preset < 5)
         {
-            OptionGlobals.LowDetailStudents = new int[] { 1, 1, 1, 0, 0 }[preset];
+            // Keep the original Low Detail Students setting independent of mobile presets.
+            // Android defaults to full student meshes until proxy materials are verified.
             OptionGlobals.DisableFarAnimations = new int[] { 1, 2, 4, 8, 0 }[preset];
             OptionGlobals.ParticleCount = preset < 2 ? 1 : (preset == 2 ? 2 : 3);
         }
