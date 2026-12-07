@@ -1,5 +1,6 @@
 using UnityEngine;
 
+[DefaultExecutionOrder(-300)]
 public class InputDeviceScript : MonoBehaviour
 {
 	public InputDeviceType Type = InputDeviceType.Gamepad;
@@ -29,6 +30,7 @@ public class InputDeviceScript : MonoBehaviour
 		{
 			Type = InputDeviceType.Gamepad;
 		}
+		if (Application.isMobilePlatform && UnityEngine.Input.touchCount > 0) Type = InputDeviceType.Gamepad;
 		if (Type != type)
 		{
 			PromptSwapScript[] array = Resources.FindObjectsOfTypeAll<PromptSwapScript>();

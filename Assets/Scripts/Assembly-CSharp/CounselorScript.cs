@@ -750,11 +750,21 @@ public class CounselorScript : MonoBehaviour
 		Yandere.HeartRate.gameObject.SetActive(true);
 		Yandere.CannotRecover = false;
 		Yandere.Noticed = false;
-		Yandere.Talking = true;
+		Yandere.Talking = false;
+		Yandere.RPGCamera.enabled = true;
+		Yandere.Pursuer = null;
+		Yandere.Chased = false;
+		Yandere.ShoulderCamera.Timer = 0f;
 		Yandere.ShoulderCamera.GoingToCounselor = false;
 		Yandere.ShoulderCamera.HUD.SetActive(true);
 		Yandere.ShoulderCamera.Noticed = false;
 		Yandere.ShoulderCamera.enabled = true;
+		// Returning from the counselor used to rely on ShoulderCamera's delayed
+		// talking-camera branch to restore these. That branch exits early when the
+		// RPG camera was already enabled, leaving movement/controller state locked.
+		Yandere.MainCamera.gameObject.SetActive(true);
+		Yandere.MyController.enabled = true;
+		Yandere.CanMove = true;
 		Yandere.TargetStudent = Student;
 		if (!Yandere.Jukebox.FullSanity.isPlaying)
 		{

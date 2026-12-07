@@ -1,5 +1,6 @@
 using UnityEngine;
 
+[DefaultExecutionOrder(-400)]
 public class InputManagerScript : MonoBehaviour
 {
 	public bool TappedUp;

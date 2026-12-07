@@ -223,9 +223,17 @@ public class MobileControls : MonoBehaviour
 	public static float LookSensitivity = 1f;   // bigger = faster camera turn
 	public static float ButtonOpacity = 0.35f;  // 0..1
 
-	private const int Count = 9;
+	private const int Count = 17;
+	private const int MapButton = 15;
+	private const int Guide = 16;
 	private const int LT = 8;
-	private static readonly string[] Names = new string[Count] { "A", "B", "X", "Y", "RB", "LB", "RS", "Start", "LT" };
+	private const int Store = 9;
+	private const int Gear = 10;
+	private const int DpadUp = 11;
+	private const int DpadDown = 12;
+	private const int DpadLeft = 13;
+	private const int DpadRight = 14;
+	private static readonly string[] Names = new string[Count] { "A", "B", "X", "Y", "RB", "LB", "RS", "Start", "LT", "DpadY", "Gear", "DpadUp", "DpadDown", "DpadLeft", "DpadRight", "Back", "LS" };
 
 	private static bool[] held = new bool[Count];
 	private static bool[] down = new bool[Count];
@@ -241,8 +249,13 @@ public class MobileControls : MonoBehaviour
 	private static bool inGame;
 	private static bool active;
 	private static bool sprintEnabled;
+	private int previousContext;
 	private static YandereScript player;
 	private static TutorialWindowScript tutorial;
+	private static LowRepGameOverScript lowRepGameOver;
+	private static PauseScreenScript phone;
+	private static bool standaloneMenu;
+	private static Camera safeAreaUiCamera;
 
 	private Vector2[] centers = new Vector2[Count];
 	private float[] radii = new float[Count];
@@ -250,6 +263,8 @@ public class MobileControls : MonoBehaviour
 	private float stickRadius;
 	private int lastW;
 	private int lastH;
+	private Rect lastSafeArea;
+	private float lastSize, lastInset;
 	private Texture2D circle;
 	private GUIStyle labelStyle;
 
@@ -302,7 +317,7 @@ public class MobileControls : MonoBehaviour
 
 	private static bool PhoneMenuOpen
 	{
-		get { return player != null && player.PauseScreen != null && player.PauseScreen.Show; }
+		get { return phone != null && phone.Show; }
 	}
 
 	private static bool TutorialOpen
@@ -312,12 +327,53 @@ public class MobileControls : MonoBehaviour
 
 	private static bool GameplayControlsVisible
 	{
-		get { return active && inGame && Time.timeScale > 0.1f && !PhoneMenuOpen && !TutorialOpen; }
+		get { return active && inGame && Time.timeScale > 0.1f && !PhoneMenuOpen && !SequenceControlsVisible && !LowRepCutsceneActive; }
+	}
+
+	private static bool LowRepCutsceneActive
+	{
+		get
+		{
+			return lowRepGameOver != null && lowRepGameOver.isActiveAndEnabled && lowRepGameOver.gameObject.activeInHierarchy;
+		}
+	}
+
+	private static bool CutsceneSkipVisible
+	{
+		get { return active && inGame && LowRepCutsceneActive && lowRepGameOver.Phase < 9 && !PhoneMenuOpen; }
+	}
+
+	private static bool SequenceControlsVisible
+	{
+		// Scripted dialogue, investigations and result screens often lock movement
+		// while still relying on A/B or the d-pad to advance. Keep those actions
+		// available independently of world timescale and hide movement buttons.
+		get
+		{
+			if (!active || PhoneMenuOpen) return false;
+			if (standaloneMenu || TutorialOpen || CutsceneSkipVisible) return true;
+			if (player == null) return false;
+			var police = player.Police;
+			return (phone != null && phone.MissionMode != null && phone.MissionMode.Phase == 4) ||
+				player.Talking || player.Noticed || player.InClass || player.Lost ||
+				(police != null && (police.ShowResults || police.FadeOut ||
+					(police.EndOfDay != null && police.EndOfDay.isActiveAndEnabled) ||
+					(police.Heartbroken != null && police.Heartbroken.isActiveAndEnabled))) ||
+				(player.ShoulderCamera != null && player.ShoulderCamera.Counselor != null &&
+				 (player.ShoulderCamera.Counselor.Interrogating || player.ShoulderCamera.Counselor.Lecturing));
+		}
 	}
 
 	private static bool MenuControlsVisible
 	{
-		get { return active && inGame && Time.timeScale > 0.1f && PhoneMenuOpen; }
+		// The phone intentionally pauses world simulation. Its controls must stay
+		// live while timeScale approaches zero or the player cannot navigate out.
+		get { return active && PhoneMenuOpen; }
+	}
+
+	private static bool WeaponMenuOpen
+	{
+		get { return player != null && player.WeaponMenu != null && player.WeaponMenu.Show; }
 	}
 
 	public static bool Held(string name)
@@ -340,12 +396,16 @@ public class MobileControls : MonoBehaviour
 
 	public static float Axis(string name)
 	{
-		if (!active || !(GameplayControlsVisible || MenuControlsVisible))
+		if (!active || !(GameplayControlsVisible || MenuControlsVisible || SequenceControlsVisible))
 		{
 			return 0f;
 		}
 		switch (name)
 		{
+		case "DpadX":
+			return (held[DpadRight] ? 1f : 0f) - (held[DpadLeft] ? 1f : 0f);
+		case "DpadY":
+			return (held[DpadUp] ? 1f : 0f) - (held[DpadDown] ? 1f : 0f);
 		case "Horizontal":
 		case "VaniaHorizontal":
 			return stick.x;
@@ -353,9 +413,9 @@ public class MobileControls : MonoBehaviour
 		case "VaniaVertical":
 			return stick.y;
 		case "Mouse X":
-			return look.x;
+			return GameplayControlsVisible && !SequenceControlsVisible ? look.x : 0f;
 		case "Mouse Y":
-			return look.y;
+			return GameplayControlsVisible && !SequenceControlsVisible ? look.y : 0f;
 		case "LT":
 			return held[LT] ? 1f : 0f;
 		default:
@@ -404,6 +464,11 @@ public class MobileControls : MonoBehaviour
 		SceneManager.sceneLoaded -= OnSceneLoaded;
 	}
 
+	private void OnApplicationFocus(bool focused)
+	{
+		if (!focused) ReleaseAll();
+	}
+
 	private void OnApplicationPause(bool paused)
 	{
 		if (paused)
@@ -420,6 +485,10 @@ public class MobileControls : MonoBehaviour
 		player = Object.FindObjectOfType<YandereScript>();
 		inGame = player != null;
 		tutorial = inGame && player.StudentManager != null ? player.StudentManager.TutorialWindow : null;
+		lowRepGameOver = inGame && player.Police != null ? player.Police.LowRepGameOver : null;
+		phone = inGame ? player.PauseScreen : Object.FindObjectOfType<PauseScreenScript>();
+		standaloneMenu = !inGame && Object.FindObjectOfType<InputManagerScript>() != null;
+		safeAreaUiCamera = null;
 		sprintEnabled = false;
 		ReleaseAll();
 	}
@@ -447,9 +516,13 @@ public class MobileControls : MonoBehaviour
 		lastW = Screen.width;
 		lastH = Screen.height;
 		Rect safeArea = Screen.safeArea;
-		float num = safeArea.xMax;
+		lastSafeArea = safeArea;
+		float padding = Mathf.Clamp(Mathf.Min(safeArea.width, safeArea.height) * 0.025f, 10f, 28f);
+		float num = safeArea.xMax - padding;
 		float num2 = safeArea.height;
-		unit = Mathf.Min(num2 * 0.13f, safeArea.width * 0.18f);
+		lastSize = MobilePerformanceSettings.ControlsSize;
+		lastInset = MobilePerformanceSettings.ControlsInset;
+		unit = Mathf.Min(num2 * 0.13f, safeArea.width * 0.14f) * lastSize;
 		stickRadius = Mathf.Min(num2 * 0.12f, unit * 0.95f);
 		float num3 = unit;
 		centers[0] = new Vector2(num - 2f * num3, safeArea.yMin + 1f * num3);      // A
@@ -459,11 +532,22 @@ public class MobileControls : MonoBehaviour
 		centers[4] = new Vector2(num - 0.9f * num3, safeArea.yMin + 3.5f * num3);  // RB
 		centers[5] = new Vector2(num - 4.3f * num3, safeArea.yMin + 2.2f * num3);  // Run (LB)
 		centers[6] = new Vector2(num - 4.3f * num3, safeArea.yMin + 1f * num3);    // Crouch (RS)
-		centers[7] = new Vector2(num - 0.7f * num3, safeArea.yMax - 0.7f * num3); // Start
+		centers[7] = new Vector2(num - 0.7f * num3, safeArea.yMax - 1.8f * num3); // Start
 		centers[8] = new Vector2(num - 3.1f * num3, safeArea.yMin + 3.5f * num3); // Aim (LT)
+		centers[9] = new Vector2(safeArea.xMin + padding + 2f * num3, safeArea.yMin + padding + 3.7f * num3); // Store/drop
+		centers[10] = new Vector2(safeArea.xMin + padding + 2.5f * num3, safeArea.yMin + padding + 2.1f * num3); // Weapon menu
+		centers[MapButton] = new Vector2(safeArea.xMin + padding + .65f * num3, safeArea.yMax - .7f * num3);
+		centers[Guide] = new Vector2(safeArea.xMin + padding + 1.65f * num3, safeArea.yMax - .7f * num3);
+		centers[11] = centers[10] + new Vector2(0f, num3 * 1.1f);
+		centers[12] = centers[10] + new Vector2(0f, -num3 * 1.1f);
+		centers[13] = centers[10] + new Vector2(-num3 * 1.1f, 0f);
+		centers[14] = centers[10] + new Vector2(num3 * 1.1f, 0f);
 		for (int i = 0; i < Count; i++)
 		{
-			radii[i] = ((i == 7) ? 0.35f : 0.5f) * num3;
+			radii[i] = ((i == 7 || i >= DpadUp) ? 0.35f : ((i == Gear || i == Store) ? 0.42f : 0.5f)) * num3;
+			if (i != 7 && i != MapButton && i != Guide) centers[i].y += lastInset * safeArea.height * .12f;
+			centers[i].x = Mathf.Clamp(centers[i].x, safeArea.xMin + padding + radii[i], safeArea.xMax - padding - radii[i]);
+			centers[i].y = Mathf.Clamp(centers[i].y, safeArea.yMin + padding + radii[i], safeArea.yMax - padding - radii[i]);
 		}
 	}
 
@@ -484,18 +568,29 @@ public class MobileControls : MonoBehaviour
 		lookFinger = -1;
 	}
 
+	private static bool ButtonVisible(int i)
+	{
+		if (MenuControlsVisible)
+		{
+			if (phone.Map != null && phone.Map.Show) return i == MapButton || i == 2 || i == 3;
+			if ((i >= DpadUp && i <= DpadRight) || i == 0 || i == 1 || i == 7) return true;
+			return !phone.MainMenu.activeInHierarchy && i >= 2 && i <= 5;
+		}
+		if (CutsceneSkipVisible) return i == 0;
+		if (TutorialOpen) return i <= 1;
+		if (SequenceControlsVisible) return i <= 3;
+		if (!GameplayControlsVisible) return false;
+		if (WeaponMenuOpen) return i <= 1 || i == Gear || (i >= DpadUp && i <= DpadRight);
+		if (i == Store) return StoreActionAvailable;
+		if (i == Gear) return GearActionAvailable;
+		return i < Store || i == MapButton || i == Guide;
+	}
+
 	private int HitButton(Vector2 pos)
 	{
 		for (int i = 0; i < Count; i++)
 		{
-			if (TutorialOpen && i != 0 && i != 1)
-			{
-				continue;
-			}
-			if (MenuControlsVisible && i != 0 && i != 1 && i != 7)
-			{
-				continue;
-			}
+			if (!ButtonVisible(i)) continue;
 			if (fingers[i] == -1 && Vector2.Distance(pos, centers[i]) <= radii[i] * 1.2f)
 			{
 				return i;
@@ -506,17 +601,26 @@ public class MobileControls : MonoBehaviour
 
 	private void Update()
 	{
+		ClearEdges();
 		if (MobilePerformanceSettings.IsOpen) { ReleaseAll(); return; }
-		if (Screen.width != lastW || Screen.height != lastH)
+		if (Screen.width != lastW || Screen.height != lastH || Screen.safeArea != lastSafeArea || lastSize != MobilePerformanceSettings.ControlsSize || lastInset != MobilePerformanceSettings.ControlsInset)
 		{
 			Layout();
 		}
+		ApplySafeAreaToUiCamera();
 		look = Vector2.zero;
 		float num = ((Screen.dpi > 0f) ? (160f / Screen.dpi) : 0.5f) * 0.25f * LookSensitivity;
 		bool flag = GameplayControlsVisible;
 		bool menu = MenuControlsVisible;
-		bool inputEnabled = flag || menu || TutorialOpen;
-		if (!flag)
+		bool sequence = SequenceControlsVisible;
+		int context = menu ? 1 : sequence ? 2 : flag ? 3 : 0;
+		if (context != previousContext)
+		{
+			ReleaseAll();
+			previousContext = context;
+		}
+		bool inputEnabled = flag || menu || sequence;
+		if (!flag || sequence)
 		{
 			sprintEnabled = false;
 		}
@@ -538,24 +642,45 @@ public class MobileControls : MonoBehaviour
 				int num3 = HitButton(touch.position);
 				if (num3 >= 0)
 				{
-					if (num3 == 5 && !TutorialOpen)
+					if (num3 == Store)
+					{
+						if (player != null && player.WeaponMenu != null)
+						{
+							player.WeaponMenu.StoreEquippedWeapon();
+						}
+						fingers[num3] = fingerId;
+						held[num3] = true;
+						down[num3] = true;
+						continue;
+					}
+					if (num3 == Gear)
+					{
+						ToggleWeaponMenu();
+						fingers[num3] = fingerId;
+						held[num3] = true;
+						down[num3] = true;
+						continue;
+					}
+					if (num3 == 5 && flag)
 					{
 						sprintEnabled = !sprintEnabled;
 						down[num3] = true;
 						continue;
 					}
+					if (menu && num3 == 7 && (!phone.MainMenu.activeInHierarchy || phone.Quitting)) num3 = 1;
+					if (fingers[num3] != -1) continue;
 					fingers[num3] = fingerId;
 					held[num3] = true;
 					down[num3] = true;
 				}
-				else if ((flag || (menu && touch.position.y < (float)Screen.height * 0.45f)) && stickFinger == -1 && touch.position.x < (float)Screen.width * 0.4f)
+				else if ((flag || sequence || (menu && touch.position.y < (float)Screen.height * 0.45f)) && stickFinger == -1 && touch.position.x < (float)Screen.width * 0.4f && Screen.safeArea.Contains(touch.position))
 				{
 					stickFinger = fingerId;
 					stickCenter = touch.position;
 					stick = Vector2.zero;
 					stickKnob = Vector2.zero;
 				}
-				else if (lookFinger == -1 && flag && touch.position.x >= (float)Screen.width * 0.4f)
+				else if (lookFinger == -1 && flag && !sequence && Screen.safeArea.Contains(touch.position) && touch.position.x >= (float)Screen.width * 0.4f)
 				{
 					lookFinger = fingerId;
 				}
@@ -598,7 +723,34 @@ public class MobileControls : MonoBehaviour
 		}
 	}
 
-	private void LateUpdate()
+	private void ApplySafeAreaToUiCamera()
+	{
+		if (!Application.isMobilePlatform || Screen.width <= 0 || Screen.height <= 0)
+		{
+			return;
+		}
+		if (safeAreaUiCamera == null)
+		{
+			safeAreaUiCamera = UICamera.mainCamera;
+		}
+		if (safeAreaUiCamera == null || !safeAreaUiCamera.orthographic || safeAreaUiCamera.targetTexture != null)
+		{
+			return;
+		}
+		Rect safeArea = Screen.safeArea;
+		if (safeArea.width <= 0f || safeArea.height <= 0f)
+		{
+			return;
+		}
+		// NGUI anchors are camera-relative. Restrict its viewport to the Android
+		// safe region so anchored HUD labels, prompts, and game-over screens all
+		// stay clear of rounded corners and cutouts without scaling the 3D camera.
+		Rect desired = new Rect(safeArea.xMin / Screen.width, safeArea.yMin / Screen.height,
+			safeArea.width / Screen.width, safeArea.height / Screen.height);
+		if (safeAreaUiCamera.rect != desired) safeAreaUiCamera.rect = desired;
+	}
+
+	private void ClearEdges()
 	{
 		for (int i = 0; i < Count; i++)
 		{
@@ -609,7 +761,7 @@ public class MobileControls : MonoBehaviour
 
 	private void OnGUI()
 	{
-		if (circle == null || MobilePerformanceSettings.IsOpen || !(GameplayControlsVisible || MenuControlsVisible || TutorialOpen))
+		if (Event.current.type != EventType.Repaint || circle == null || MobilePerformanceSettings.IsOpen || !(GameplayControlsVisible || MenuControlsVisible || SequenceControlsVisible))
 		{
 			return;
 		}
@@ -618,32 +770,25 @@ public class MobileControls : MonoBehaviour
 			labelStyle = new GUIStyle(GUI.skin.label);
 			labelStyle.alignment = TextAnchor.MiddleCenter;
 			labelStyle.fontStyle = FontStyle.Bold;
+			labelStyle.wordWrap = false;
 			labelStyle.normal.textColor = Color.white;
 		}
 		float num = (float)Screen.height;
 		for (int i = 0; i < Count; i++)
 		{
-			if (TutorialOpen && i != 0 && i != 1)
-			{
-				continue;
-			}
-			if (MenuControlsVisible && i != 0 && i != 1 && i != 7)
-			{
-				continue;
-			}
-			if (!TutorialOpen && !MenuControlsVisible && !GameplayControlsVisible)
-			{
-				continue;
-			}
+			if (!ButtonVisible(i)) continue;
 			float num2 = radii[i];
 			Rect rect = new Rect(centers[i].x - num2, num - centers[i].y - num2, num2 * 2f, num2 * 2f);
-			labelStyle.fontSize = Mathf.Max(10, (int)(unit * ((i == 7) ? 0.22f : 0.3f)));
-			GUI.color = ((i == 5 && sprintEnabled) ? new Color(0.35f, 1f, 0.55f, 0.9f) : new Color(1f, 1f, 1f, held[i] ? Mathf.Min(1f, ButtonOpacity + 0.35f) : ButtonOpacity));
+			string mobileLabel = MobileLabel(i);
+			float labelScale = (i == 7) ? 0.22f : (mobileLabel.Length > 4 ? 0.17f : (mobileLabel.Length > 3 ? 0.22f : 0.28f));
+			labelStyle.fontSize = Mathf.Max(10, (int)(unit * labelScale));
+			bool activeButton = (i == 5 && sprintEnabled) || (i == Gear && WeaponMenuOpen);
+			GUI.color = (activeButton ? new Color(0.35f, 1f, 0.55f, 0.9f) : new Color(1f, 1f, 1f, held[i] ? Mathf.Min(1f, ButtonOpacity + 0.35f) : ButtonOpacity));
 			GUI.DrawTexture(rect, circle);
 			GUI.color = Color.white;
-			GUI.Label(rect, MobileLabel(i), labelStyle);
+			GUI.Label(rect, mobileLabel, labelStyle);
 		}
-		if ((GameplayControlsVisible || MenuControlsVisible) && stickFinger != -1)
+		if ((GameplayControlsVisible || MenuControlsVisible || SequenceControlsVisible) && stickFinger != -1)
 		{
 			GUI.color = new Color(1f, 1f, 1f, ButtonOpacity * 0.6f);
 			GUI.DrawTexture(new Rect(stickCenter.x - stickRadius, num - stickCenter.y - stickRadius, stickRadius * 2f, stickRadius * 2f), circle);
@@ -653,7 +798,7 @@ public class MobileControls : MonoBehaviour
 			GUI.DrawTexture(new Rect(vector.x - num3, num - vector.y - num3, num3 * 2f, num3 * 2f), circle);
 			GUI.color = Color.white;
 		}
-		if (GameplayControlsVisible && MobilePerformanceSettings.ShowFps)
+		if (inGame && !MenuControlsVisible && MobilePerformanceSettings.ShowFps)
 		{
 			DrawFps();
 		}
@@ -663,38 +808,121 @@ public class MobileControls : MonoBehaviour
 			memoryStyle.fontSize = Mathf.Clamp(Screen.height / 60, 11, 18);
 			memoryStyle.normal.textColor = Color.white;
 			memoryStyle.fontStyle = FontStyle.Normal;
-			GUI.Label(new Rect(Screen.safeArea.xMin + 8f, Screen.height - Screen.safeArea.yMax + 36f, 160f, 24f), MobilePerformanceSettings.AllocatedMemoryMb + " MB", memoryStyle);
+			Rect safeArea = Screen.safeArea;
+			float padding = Mathf.Clamp(Mathf.Min(safeArea.width, safeArea.height) * 0.025f, 10f, 28f);
+			GUI.Label(new Rect(safeArea.xMin + padding, Screen.height - safeArea.yMax + padding + MobilePerformanceSettings.FpsHeight, 160f, 24f), MobilePerformanceSettings.AllocatedMemoryMb + " MB", memoryStyle);
 		}
+		if (GameplayControlsVisible && MobilePerformanceSettings.ShowFrameTimes)
+		{
+			Rect safeArea = Screen.safeArea;
+			float padding = Mathf.Clamp(Mathf.Min(safeArea.width, safeArea.height) * 0.025f, 10f, 28f);
+			float y = Screen.height - safeArea.yMax + padding;
+			if (MobilePerformanceSettings.ShowFps) y += MobilePerformanceSettings.FpsHeight;
+			if (MobilePerformanceSettings.ShowMemory) y += 24f;
+			GUIStyle timingStyle = new GUIStyle(labelStyle);
+			timingStyle.fontSize = Mathf.Clamp(Screen.height / 70, 10, 16);
+			timingStyle.fontStyle = FontStyle.Normal;
+			timingStyle.normal.textColor = Color.white;
+			string cpu = MobilePerformanceSettings.CpuFrameMs >= 0f ? MobilePerformanceSettings.CpuFrameMs.ToString("0.0") + " ms" : "n/a";
+			string gpu = MobilePerformanceSettings.GpuFrameMs >= 0f ? MobilePerformanceSettings.GpuFrameMs.ToString("0.0") + " ms" : "n/a";
+			GUI.Label(new Rect(safeArea.xMin + padding, y, 310f, 24f), "CPU " + cpu + "  GPU " + gpu + "  UI batches " + UIDrawCall.activeList.size, timingStyle);
+		}
+	}
+
+	private static bool StoreActionAvailable
+	{
+		get { return GameplayControlsVisible && player != null && player.WeaponMenu != null && (player.Equipped > 0 || player.PickUp != null) && (player.CanMove || (player.Chased && !player.Sprayed)); }
+	}
+
+	private static bool GearActionAvailable
+	{
+		get { return GameplayControlsVisible && player != null && player.WeaponMenu != null && ((player.CanMove && !player.Aiming) || (player.Chased && !player.Sprayed)); }
+	}
+
+	private static void ToggleWeaponMenu()
+	{
+		if (!GearActionAvailable) return;
+		WeaponMenuScript menu = player.WeaponMenu;
+		if (menu.Show)
+		{
+			menu.Show = false;
+			return;
+		}
+		if (player.Aiming) return;
+		player.EmptyHands();
+		menu.KeyboardShow = false;
+		menu.Panel.enabled = true;
+		menu.Selected = 1;
+		menu.Button.localPosition = new Vector3(-340f, 0f, 0f);
+		menu.Show = true;
+		menu.UpdateSprites();
 	}
 
 	private static string MobileLabel(int index)
 	{
 		switch (index)
 		{
-		case 0: return "USE";
+		case 0:
+			if (CutsceneSkipVisible) return "SKIP";
+			if (MenuControlsVisible) return "SELECT";
+			if (SequenceControlsVisible) return "OK";
+			return "USE";
 		case 1: return "BACK";
-		case 2: return "HIT";
-		case 3: return "ACT";
-		case 4: return "ITEM";
-		case 5: return "RUN";
+		case 2: if (MenuControlsVisible || SequenceControlsVisible) return "X"; return "HIT";
+		case 3: if (MenuControlsVisible || SequenceControlsVisible) return "Y"; return "ACT";
+		case 4: if (MenuControlsVisible) return "RB"; return "ITEM";
+		case 5: if (MenuControlsVisible) return "LB"; return "RUN";
 		case 6: return "SNEAK";
-		case 7: return "MENU";
-		default: return "AIM";
+		case 7:
+			if (MenuControlsVisible) return phone.MainMenu.activeInHierarchy && !phone.Quitting ? "CLOSE" : "BACK";
+			return "MENU";
+		case 8: return "AIM";
+		case 9: return player != null && player.EquippedWeapon != null && player.EquippedWeapon.Concealable ? "STORE" : "DROP";
+		case 10: return "GEAR";
+		case 11: return "UP";
+		case 12: return "DOWN";
+		case 13: return "LEFT";
+		case 14: return "RIGHT";
+		case MapButton: return MenuControlsVisible ? "EXIT" : "MAP";
+		case Guide: return "GUIDE";
+		default: return "";
 		}
 	}
+
+	private static GUIStyle fpsStyle, fpsShadow;
+	private static string fpsText;
+	private static int lastFps = -1;
 
 	private static void DrawFps()
 	{
 		int fps = Time.unscaledDeltaTime > 0f ? Mathf.RoundToInt(1f / Time.unscaledDeltaTime) : 0;
-		GUIStyle style = new GUIStyle(GUI.skin.label);
-		style.fontSize = Mathf.Clamp(Screen.height / 42, 14, 24);
+		if (fpsStyle == null)
+		{
+			fpsStyle = new GUIStyle(GUI.skin.label);
+			fpsShadow = new GUIStyle(fpsStyle);
+			fpsShadow.normal.textColor = new Color(0f, 0f, 0f, .6f);
+			fpsShadow.fontStyle = FontStyle.Bold;
+		}
+		if (fps != lastFps)
+		{
+			lastFps = fps;
+			fpsText = "FPS: " + fps;
+		}
+		GUIStyle style = fpsStyle;
+		style.fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height / 50f * MobilePerformanceSettings.FpsSize), 14, 32);
 		style.fontStyle = FontStyle.Bold;
 		style.stretchWidth = false;
 		Rect safeArea = Screen.safeArea;
-		Rect rect = new Rect(safeArea.xMin + 8f, Screen.height - safeArea.yMax + 8f, 120f, 32f);
-		style.normal.textColor = new Color(0f, 0f, 0f, 0.75f);
-		GUI.Label(new Rect(rect.x + 1f, rect.y + 1f, rect.width, rect.height), "FPS: " + fps, style);
+		float padding = Mathf.Clamp(Mathf.Min(safeArea.width, safeArea.height) * 0.025f, 10f, 28f);
+		float width = Mathf.Max(120f, style.fontSize * 6f);
+		float height = Mathf.Max(32f, style.fontSize * 1.8f);
+		int position = MobilePerformanceSettings.FpsPosition;
+		float x = (position == 1 || position == 3) ? safeArea.xMax - padding - width : safeArea.xMin + padding;
+		float y = (position == 2 || position == 3) ? Screen.height - safeArea.yMin - padding - height : Screen.height - safeArea.yMax + padding;
+		Rect rect = new Rect(x, y, width, height);
+		fpsShadow.fontSize = style.fontSize;
+		GUI.Label(new Rect(rect.x + 1f, rect.y + 1f, rect.width, rect.height), fpsText, fpsShadow);
 		style.normal.textColor = Color.white;
-		GUI.Label(rect, "FPS: " + fps, style);
+		GUI.Label(rect, fpsText, style);
 	}
 }

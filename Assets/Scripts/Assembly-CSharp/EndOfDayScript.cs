@@ -150,7 +150,10 @@ public class EndOfDayScript : MonoBehaviour
 		Clock.enabled = false;
 		Clock.MainLight.color = new Color(1f, 1f, 1f, 1f);
 		RenderSettings.ambientLight = new Color(0.75f, 0.75f, 0.75f, 1f);
-		RenderSettings.skybox.SetColor("_Tint", new Color(0.5f, 0.5f, 0.5f));
+		if (RenderSettings.skybox != null && RenderSettings.skybox.HasProperty("_Tint"))
+		{
+			RenderSettings.skybox.SetColor("_Tint", new Color(0.5f, 0.5f, 0.5f));
+		}
 		UpdateScene();
 		CopAnimation[5]["idleShort_00"].speed = Random.Range(0.9f, 1.1f);
 		CopAnimation[6]["idleShort_00"].speed = Random.Range(0.9f, 1.1f);

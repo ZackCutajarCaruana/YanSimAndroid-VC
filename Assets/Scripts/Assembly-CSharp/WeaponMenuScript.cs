@@ -153,21 +153,7 @@ public class WeaponMenuScript : MonoBehaviour
 				{
 					if (Input.GetAxis("DpadY") < -0.5f)
 					{
-						if (Yandere.Equipped > 0)
-						{
-							Debug.Log("Yandere-chan is currently carrying a: " + Yandere.EquippedWeapon.gameObject.name + ". Is it concealable? " + Yandere.EquippedWeapon.Concealable);
-							if (Yandere.EquippedWeapon.Concealable)
-							{
-								Yandere.CharacterAnimation["f02_reachForWeapon_00"].time = 0f;
-								Yandere.ReachWeight = 1f;
-							}
-							Yandere.Unequip();
-						}
-						if (Yandere.PickUp != null)
-						{
-							Yandere.PickUp.Drop();
-						}
-						Yandere.Mopping = false;
+						StoreEquippedWeapon();
 					}
 				}
 				else
@@ -257,6 +243,24 @@ public class WeaponMenuScript : MonoBehaviour
 		{
 			KeyboardShow = false;
 		}
+	}
+
+	public void StoreEquippedWeapon()
+	{
+		if (Yandere.Equipped > 0 && Yandere.EquippedWeapon != null)
+		{
+			if (Yandere.EquippedWeapon.Concealable)
+			{
+				Yandere.CharacterAnimation["f02_reachForWeapon_00"].time = 0f;
+				Yandere.ReachWeight = 1f;
+			}
+			Yandere.Unequip();
+		}
+		if (Yandere.PickUp != null)
+		{
+			Yandere.PickUp.Drop();
+		}
+		Yandere.Mopping = false;
 	}
 
 	private void Equip()
